@@ -1,0 +1,32 @@
+{
+  "vo_1": {
+    "wav": "voices\\vo_1.wav",
+    "duration": 7.896,
+    "text": "我花一千二收了台二手电脑。刚连上网，卖家就给我转了五百块，让我千万别点开桌面的压缩包。"
+  },
+  "vo_2": {
+    "wav": "voices\\vo_2.wav",
+    "duration": 5.568,
+    "text": "越不让看，越有问题。我让AI翻了下本机缓存。"
+  },
+  "victim_raw": {
+    "wav": "voices\\victim_raw.wav",
+    "duration": 4.248,
+    "text": "别碰我手机！我已经发给朋友了！你干什么！"
+  },
+  "vo_3": {
+    "wav": "voices\\vo_3.wav",
+    "duration": 3.456,
+    "text": "听完这四秒，我手心全是汗。"
+  },
+  "vo_4": {
+    "wav": "voices\\vo_4.wav",
+    "duration": 6.312,
+    "text": "四月十九号凌晨，失踪的林晚，和这台电脑原来的主人，是同一个人。"
+  },
+  "vo_5": {
+    "wav": "voices\\vo_5.wav",
+    "duration": 3.216,
+    "text": "离线解压，他不可能知道。"
+  }
+}

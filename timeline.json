@@ -1,0 +1,40 @@
+{
+  "fps": 30,
+  "duration": 164.0,
+  "width": 1920,
+  "height": 1080,
+  "events": {
+    "wechat_chimes": [5.8, 9.5, 13.2, 17.2, 108.2, 110.5, 144.5, 146.8, 149.2],
+    "wechat_send": [95.0, 99.5],
+    "mouse_clicks": [7.5, 27.2, 27.36, 30.2, 30.36, 39.5, 52.6, 55.5, 70.8, 79.6, 91.7, 122.5, 154.9, 155.5],
+    "dialog_chimes": [27.5],
+    "unlock_chimes": [53.8],
+    "ai_chimes": [40.0, 62.5, 80.0],
+    "shutter_clicks": [92.8],
+    "alert_beeps": [123.0, 123.32, 156.2, 156.55],
+    "delete_swoosh": [155.75],
+    "booms": [
+      {"t": 72.5, "gain": 0.72},
+      {"t": 108.2, "gain": 0.92},
+      {"t": 123.0, "gain": 0.78},
+      {"t": 149.2, "gain": 0.85},
+      {"t": 153.0, "gain": 0.95}
+    ],
+    "voice_static": {"start": 56.0, "end": 60.4},
+    "typing_bursts": [
+      {"start": 35.5, "end": 39.2, "rate": 8.5, "mode": "normal"},
+      {"start": 51.0, "end": 52.3, "rate": 5.0, "mode": "normal"},
+      {"start": 69.0, "end": 70.5, "rate": 8.0, "mode": "normal"},
+      {"start": 76.8, "end": 79.4, "rate": 9.5, "mode": "normal"},
+      {"start": 85.2, "end": 87.1, "rate": 7.5, "mode": "normal"},
+      {"start": 88.2, "end": 89.1, "rate": 11.0, "mode": "backspace"},
+      {"start": 89.4, "end": 91.5, "rate": 10.0, "mode": "normal"},
+      {"start": 96.2, "end": 99.3, "rate": 9.5, "mode": "normal"},
+      {"start": 118.8, "end": 120.3, "rate": 12.5, "mode": "frantic"},
+      {"start": 120.4, "end": 120.8, "rate": 12.0, "mode": "backspace"},
+      {"start": 120.9, "end": 122.3, "rate": 13.0, "mode": "frantic"}
+    ],
+    "silence_cut": 158.0,
+    "door_knocks": [158.85, 159.35]
+  }
+}

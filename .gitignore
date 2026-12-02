@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# Large rendered media outputs (can be regenerated anytime from scripts)
+*.mp4
+*soundtrack.wav
+voices/*.mp3
+voices/niannian_raw.wav
+
+# Temporary preview renders
+previews/
+ui_samples/

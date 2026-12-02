@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>23:00 准时晚安 - EP05 大结局：晚安，顾言</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #EDEDED; }
+  #camera { position: absolute; inset: 0; width: 1080px; height: 1920px; transform-origin: 540px 960px; }
+
+  /* 1:1 iOS 18 Status Bar */
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 95;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  #ios-status.dark-mode { color: #FFF; }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; }
+  .ios-time.tick-red { color: #DC2626; font-weight: 800; }
+  .dynamic-island {
+    width: 336px; height: 96px; border-radius: 52px; background: #000;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 26px;
+  }
+  .di-lens {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%);
+    border: 2px solid #16181d;
+  }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+
+  /* 1:1 iOS Security Alert Top Banner */
+  #ios-banner {
+    position: absolute; top: -290px; left: 32px; right: 32px; z-index: 165;
+    background: rgba(127, 29, 29, 0.99); border: 2px solid #F87171; color: #FFF;
+    border-radius: 42px; padding: 28px 34px;
+    box-shadow: 0 24px 62px rgba(0, 0, 0, 0.35);
+    display: flex; align-items: center; gap: 26px;
+  }
+  .bn-ico {
+    width: 96px; height: 96px; border-radius: 22px; background: #DC2626; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 46px; flex-shrink: 0; font-weight: 800;
+  }
+  .bn-body { flex: 1; }
+  .bn-top { display: flex; justify-content: space-between; font-size: 35px; font-weight: 700; }
+  .bn-msg { font-size: 35px; color: #FEE2E2; margin-top: 6px; line-height: 1.38; }
+
+  .app-screen {
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
+    display: flex; flex-direction: column; will-change: transform;
+  }
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #EDEDED;
+    border-bottom: 2px solid #DFDFDF; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 48px; font-weight: 600; color: #111; }
+
+  /* SCREEN 1: EVIDENCE LETTER VIEWER (0 - 19.0s) */
+  #app-letter { background: #18181B; z-index: 15; }
+  .letter-head {
+    height: 250px; padding-top: 154px; padding-left: 40px; padding-right: 40px;
+    display: flex; align-items: center; justify-content: space-between; color: #E4E4E7; font-size: 36px;
+  }
+  .paper-sheet {
+    margin: 26px 52px; flex: 1; max-height: 1380px; border-radius: 16px;
+    background: linear-gradient(180deg, #FDFBF7 0%, #F7F3EA 100%);
+    padding: 66px 58px; box-shadow: 0 28px 70px rgba(0,0,0,0.65);
+    display: flex; flex-direction: column; gap: 36px;
+    border: 1px solid #E7E0D2; color: #27272A;
+  }
+  .paper-title {
+    font-size: 50px; font-weight: 700; color: #18181B; padding-bottom: 24px;
+    border-bottom: 2px solid #E5DFD3; letter-spacing: 2px;
+  }
+  .paper-p {
+    font-size: 41px; line-height: 1.72; color: #27272A; opacity: 0;
+  }
+  .paper-p strong { color: #991B1B; }
+  .paper-sign {
+    margin-top: auto; text-align: right; font-size: 40px; color: #52525B; font-weight: 600; opacity: 0;
+  }
+
+  /* SCREEN 2: OFFICER ZHANG ARREST CONFIRMATION (19.0 - 30.8s) */
+  #app-police { background: #EDEDED; z-index: 25; transform: translateX(1080px); }
+  .wc-msgs { flex: 1; padding: 34px 34px; display: flex; flex-direction: column; gap: 32px; }
+  .wc-ts { align-self: center; font-size: 34px; color: #999; }
+  .wc-msg { display: flex; align-items: flex-start; gap: 26px; }
+  .wc-msg.me { flex-direction: row-reverse; }
+  .pol-av {
+    width: 118px; height: 118px; border-radius: 16px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1E3A8A, #1D4ED8); color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800;
+  }
+  .wc-av { width: 118px; height: 118px; border-radius: 16px; object-fit: cover; flex-shrink: 0; }
+  .wc-bub {
+    padding: 28px 36px; border-radius: 16px; font-size: 45px; line-height: 1.45; max-width: 730px;
+    background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5;
+  }
+  .wc-msg.me .wc-bub { background: #95EC69; color: #111; border: none; }
+  .wc-bub.safe {
+    background: #F0FDF4; border: 2px solid #86EFAC; color: #166534; font-weight: 600;
+  }
+  .wc-bub.chilling {
+    background: #FFFFFF; color: #991B1B; font-weight: 800;
+    border: 2.5px solid #FCA5A5; box-shadow: 0 8px 26px rgba(220,38,38,0.18);
+  }
+  .wc-bub.final-dark {
+    background: #18181B; color: #FEF2F2; font-weight: 800;
+    border: 2.5px solid #EF4444; box-shadow: 0 12px 34px rgba(220,38,38,0.35);
+  }
+
+  /* SCREEN 3: 22:59 -> 23:00 REUNION & FINAL TWIST WECHAT (30.8 - 58.8s) */
+  #app-wechat { background: #EDEDED; z-index: 35; transform: translateX(1080px); }
+  .wc-bar {
+    height: 158px; background: #F7F7F7; border-top: 2px solid #E2E2E2;
+    display: flex; align-items: center; padding: 0 28px; gap: 22px; flex-shrink: 0;
+  }
+  .wc-input-field { flex: 1; height: 106px; background: #FFFFFF; border-radius: 16px; }
+  .wc-pad { height: 74px; background: #F7F7F7; flex-shrink: 0; }
+
+  #home-bar {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120;
+  }
+  #home-bar.light { background: #FFF; }
+  #subtitle {
+    position: absolute; left: 56px; right: 56px; bottom: 215px; z-index: 140;
+    text-align: center; pointer-events: none; opacity: 0;
+  }
+  .sub-pill {
+    display: inline-block; padding: 14px 28px; border-radius: 18px;
+    background: rgba(15, 23, 42, 0.86); color: #FFFFFF; font-size: 38px; font-weight: 500; line-height: 1.4;
+  }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 130;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.58) 100%); opacity: 0;
+  }
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 76px; text-align: center; gap: 36px;
+  }
+  .end-line1 { font-size: 52px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 62px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.4; opacity: 0; }
+  .end-season {
+    margin-top: 48px; font-size: 38px; font-weight: 700; color: #F87171; letter-spacing: 5px; opacity: 0;
+  }
+  .end-meta { font-size: 32px; color: #94A3B8; letter-spacing: 3px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camera">
+    <!-- 1:1 iOS 18 Status Bar -->
+    <div id="ios-status" class="dark-mode">
+      <div class="ios-time" id="ios-time">14:47</div>
+      <div class="dynamic-island"><div class="di-lens"></div></div>
+      <div class="ios-right-icons">
+        <svg width="52" height="36" viewBox="0 0 26 18">
+          <rect x="1" y="11" width="4" height="6" rx="1.2" fill="currentColor"/>
+          <rect x="7" y="8" width="4" height="9" rx="1.2" fill="currentColor"/>
+          <rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="currentColor"/>
+          <rect x="19" y="1" width="4" height="16" rx="1.2" fill="currentColor"/>
+        </svg>
+        <svg width="46" height="36" viewBox="0 0 24 18">
+          <path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="currentColor"/>
+          <path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <svg width="74" height="38" viewBox="0 0 37 19">
+          <rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="2"/>
+          <rect x="3.5" y="4" width="20" height="11" rx="2.5" fill="currentColor"/>
+          <path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="currentColor" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- WeChat Security Center Alert Banner at 52.6s -->
+    <div id="ios-banner">
+      <div class="bn-ico">!</div>
+      <div class="bn-body">
+        <div class="bn-top"><span>微信安全中心</span><span style="opacity:0.75;font-weight:400;">刚刚</span></div>
+        <div class="bn-msg">检测到账号「念念」正于未知设备（Windows PC）同步在线</div>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: EVIDENCE LETTER INSIDE ENVELOPE (0 - 19.0s) -->
+    <div class="app-screen" id="app-letter">
+      <div class="letter-head">
+        <span>✕ 关闭预览</span>
+        <span>现场证物 · 302室信件</span>
+        <span>•••</span>
+      </div>
+      <div class="paper-sheet">
+        <div class="paper-title">顾言亲启：</div>
+        <div class="paper-p" id="lp1">
+          当你看到这封信，说明你真的发现了<strong>句号</strong>和那<strong>六首歌</strong>。
+        </div>
+        <div class="paper-p" id="lp2">
+          七天前我发现合伙人周明做假账，他抢走了我的手机。我趁乱逃出后，故意把旧 iPad 留在 302 室设好定时切歌，又提前在手机里埋了<strong>带句号的 23:00 定时晚安</strong>。
+        </div>
+        <div class="paper-p" id="lp3">
+          我知道你一定会查出来，也会顺势把拿着我手机的他，引到你家楼下的监控和警方手里。
+        </div>
+        <div class="paper-p" id="lp4">
+          我人一直在市局经侦支队配合调查，<strong>非常安全，别担心。</strong>
+        </div>
+        <div class="paper-sign" id="lp5">—— 念念 · 4月18日深夜</div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: OFFICER ZHANG CONFIRMATION (19.0 - 30.8s) -->
+    <div class="app-screen" id="app-police">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">城东派出所 · 张警官</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs">
+        <div class="wc-ts">15:02</div>
+        <div class="wc-msg" id="pm1" style="opacity:0;">
+          <div class="pol-av">警</div>
+          <div class="wc-bub">好消息！刚才已在锦绣花园消防通道抓获嫌疑人周明，当场搜出苏小姐的手机和 3 栋门禁卡。</div>
+        </div>
+        <div class="wc-msg" id="pm2" style="opacity:0;">
+          <div class="pol-av">警</div>
+          <div class="wc-bub safe">苏念女士人已安全归来！手机里的 23:00 定时脚本我们也已当场彻底关闭并删除，放心吧。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: 22:59 REUNION -> 23:00:01 FINAL HORROR TWIST (30.8 - 58.8s) -->
+    <div class="app-screen" id="app-wechat">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">念念</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs" id="wc-final-msgs"></div>
+      <div class="wc-bar">
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div class="wc-input-field"></div>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/>
+          <path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="wc-pad"></div>
+    </div>
+
+    <div id="home-bar" class="light"></div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">周明被抓了。脚本也删了。</div>
+    <div class="end-line2" id="el2">可屏幕对面，<br/>还有第三个人。</div>
+    <div class="end-season" id="el3">《23:00 准时晚安》· 第一季 完</div>
+    <div class="end-meta" id="el4">点赞收藏 · 第二季《未知设备》敬请期待</div>
+  </div>
+</div>
+
+<script>
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+const el = id => document.getElementById(id);
+
+const SUBS = [
+  [37.2, 42.2, "一切终于结束了。她安全了，脚本也彻底删干净了。"]
+];
+
+function buildFinalWeChat(t) {
+  const row = (who, text, cls='') => `
+    <div class="wc-msg ${who}">
+      <img class="wc-av" src="${who === 'her' ? 'avatar_girl.jpg' : 'avatar_boy.jpg'}" />
+      <div class="wc-bub ${cls}">${text}</div>
+    </div>`;
+  let h = `<div class="wc-ts">22:59</div>`;
+  if (t >= 32.2) h += row('me', '今天吓死我了，早点休息，明天我去接你。');
+  if (t >= 35.2) h += row('her', '好啦好啦没事了~ 我已经躺下啦，明天见');
+  if (t >= 44.2) {
+    h += `<div class="wc-ts" style="color:#DC2626;font-weight:700;">23:00</div>`;
+    h += row('her', '刚下班，晚安。', 'chilling');
+  }
+  if (t >= 46.8) h += row('me', '？？？你脚本不是已经删了吗？');
+  if (t >= 49.2) h += row('her', '我手机就在枕头边没碰啊……脚本是我今天亲眼看着警察删的！');
+  if (t >= 55.2) h += row('her', '晚安，顾言。', 'final-dark');
+  if (t >= 57.0) h += row('her', '其实，我一直都在看你们聊天。', 'final-dark');
+  return h;
+}
+
+function renderAt(t) {
+  const onLetter = t < 19.1;
+  el('ios-status').className = onLetter ? 'dark-mode' : '';
+  el('home-bar').className = onLetter ? 'light' : '';
+
+  const tmEl = el('ios-time');
+  if (t < 19.0) { tmEl.textContent = "14:47"; tmEl.className = "ios-time"; }
+  else if (t < 30.8) { tmEl.textContent = "15:02"; tmEl.className = "ios-time"; }
+  else if (t < 43.2) { tmEl.textContent = "22:59"; tmEl.className = "ios-time"; }
+  else { tmEl.textContent = "23:00"; tmEl.className = "ios-time tick-red"; }
+
+  // Letter progressive reveal (0 - 19s)
+  el('lp1').style.opacity = clamp((t - 0.6)/0.7, 0, 1);
+  el('lp2').style.opacity = clamp((t - 3.6)/0.8, 0, 1);
+  el('lp3').style.opacity = clamp((t - 9.8)/0.8, 0, 1);
+  el('lp4').style.opacity = clamp((t - 13.8)/0.8, 0, 1);
+  el('lp5').style.opacity = clamp((t - 15.8)/0.6, 0, 1);
+
+  // Screen slides
+  const slideIn = (s) => t < s ? 1080 : (t < s + 0.5 ? lerp(1080, 0, easeInOut((t - s)/0.5)) : 0);
+  el('app-police').style.transform = `translateX(${slideIn(18.8).toFixed(1)}px)`;
+  el('app-wechat').style.transform = `translateX(${slideIn(30.6).toFixed(1)}px)`;
+
+  // Officer Zhang arrest confirmation
+  el('pm1').style.opacity = clamp((t - 20.1)/0.45, 0, 1);
+  el('pm2').style.opacity = clamp((t - 25.1)/0.45, 0, 1);
+
+  // Final WeChat messages
+  if (t >= 30.5) {
+    el('wc-final-msgs').innerHTML = buildFinalWeChat(t);
+  }
+
+  // WeChat Security Center Alert Banner (52.6s - 58.8s)
+  let bnY = -290;
+  if (t >= 52.5 && t < 58.8) {
+    bnY = t < 52.85 ? lerp(-290, 165, easeOut((t - 52.5)/0.35)) : 165;
+  }
+  el('ios-banner').style.top = bnY.toFixed(1) + 'px';
+
+  // Vignette intensifies sharply after 44.2s!
+  el('vignette').style.opacity = t >= 44.2 ? clamp((t - 44.2)/8.0, 0, 0.58).toFixed(2) : '0';
+
+  let activeSub = "";
+  for (const [s, e, txt] of SUBS) { if (t >= s && t <= e) { activeSub = txt; break; } }
+  el('sub-text').textContent = activeSub;
+  el('subtitle').style.opacity = activeSub ? '1' : '0';
+
+  // Season 1 Finale Blackout at 59.7s
+  if (t >= 59.7) {
+    el('blackout').style.opacity = '1';
+    el('el1').style.opacity = clamp((t - 60.0)/0.6, 0, 1);
+    el('el2').style.opacity = clamp((t - 60.9)/0.7, 0, 1);
+    el('el3').style.opacity = clamp((t - 62.0)/0.8, 0, 1);
+    el('el4').style.opacity = clamp((t - 63.0)/0.8, 0, 1);
+  } else {
+    el('blackout').style.opacity = '0';
+  }
+}
+
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>

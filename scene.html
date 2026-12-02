@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>顺手帮了个忙 - Screenlife Renderer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1920px; height: 1080px; overflow: hidden; background: #000;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #000;
+  }
+  #camera {
+    position: absolute; inset: 0; width: 1920px; height: 1080px;
+    transform-origin: 0 0; will-change: transform;
+  }
+  /* Nocturnal Windows 11 Wallpaper */
+  #desktop {
+    position: relative; width: 1920px; height: 1080px; overflow: hidden;
+    background:
+      radial-gradient(ellipse 900px 650px at 72% 38%, rgba(30, 58, 138, 0.42), transparent 70%),
+      radial-gradient(ellipse 750px 550px at 28% 68%, rgba(15, 118, 110, 0.22), transparent 68%),
+      radial-gradient(ellipse 1200px 900px at 50% 50%, #0d1526 0%, #060913 100%);
+  }
+
+  /* Desktop Icons */
+  .desk-icons {
+    position: absolute; top: 36px; left: 34px; display: flex; flex-direction: column; gap: 26px; z-index: 5;
+  }
+  .desk-icon {
+    width: 128px; display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 8px 4px; border-radius: 8px; border: 1px solid transparent;
+  }
+  .desk-icon.selected {
+    background: rgba(59, 130, 246, 0.22); border-color: rgba(96, 165, 250, 0.55);
+  }
+  .desk-icon.danger-select {
+    background: rgba(239, 68, 68, 0.25); border-color: rgba(248, 113, 113, 0.75);
+  }
+  .icon-box {
+    position: relative; width: 58px; height: 58px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+  }
+  .icon-zip { background: linear-gradient(145deg, #3b4a6b, #1e293b); border: 1px solid rgba(148,163,184,0.3); }
+  .icon-txt { background: linear-gradient(145deg, #334155, #0f172a); border: 1px solid rgba(148,163,184,0.28); }
+  .icon-folder { background: linear-gradient(145deg, #eab308, #b45309); border: 1px solid rgba(253,224,71,0.45); }
+  .lock-badge {
+    position: absolute; right: -5px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%;
+    background: #f59e0b; color: #111827; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .icon-label {
+    font-size: 13px; color: #e2e8f0; text-align: center; line-height: 1.3;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9); word-break: break-all;
+  }
+
+  /* Shared Window Chrome */
+  .win {
+    position: absolute; border-radius: 12px; overflow: hidden;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    display: none; flex-direction: column;
+  }
+  .win.visible { display: flex; }
+  .win-bar {
+    height: 40px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+    background: rgba(30, 41, 59, 0.85); border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 13px; color: #cbd5e1; flex-shrink: 0;
+  }
+  .win-title { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+  .win-ctrls { display: flex; gap: 14px; color: #94a3b8; font-size: 14px; }
+
+  /* AI Assistant Window (Left) */
+  #win-ai { left: 165px; top: 44px; width: 880px; height: 945px; z-index: 20; background: #0f1420; }
+  .ai-header-badge {
+    padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .ai-body {
+    flex: 1; padding: 20px 24px; overflow: hidden; display: flex; flex-direction: column; gap: 14px;
+    justify-content: flex-end;
+  }
+  .ai-msg { display: flex; flex-direction: column; gap: 6px; max-width: 92%; }
+  .ai-msg.user { align-self: flex-end; align-items: flex-end; }
+  .ai-msg.bot { align-self: flex-start; align-items: flex-start; width: 100%; max-width: 96%; }
+  .ai-bubble-user {
+    background: #1e293b; color: #f1f5f9; padding: 12px 16px; border-radius: 14px 14px 4px 14px;
+    font-size: 16px; line-height: 1.55; border: 1px solid rgba(148,163,184,0.18);
+  }
+  .ai-attach {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; margin-bottom: 6px;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 6px; font-size: 12px; color: #7dd3fc;
+  }
+  .ai-bubble-bot {
+    background: rgba(30, 41, 59, 0.45); color: #e2e8f0; padding: 14px 18px; border-radius: 14px;
+    font-size: 16px; line-height: 1.65; border: 1px solid rgba(148,163,184,0.14); width: 100%;
+  }
+  .ai-bubble-bot strong { color: #f8fafc; }
+  .ai-bubble-bot .hl-cyan { color: #38bdf8; font-weight: 700; }
+  .ai-bubble-bot .hl-amber { color: #fbbf24; font-weight: 700; }
+  .ai-bubble-bot .hl-red { color: #f87171; font-weight: 700; }
+  .tool-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 8px;
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.28);
+    font-size: 13px; color: #94a3b8; margin-bottom: 8px; font-family: Consolas, monospace;
+  }
+  .tool-pill.danger {
+    background: rgba(127, 29, 29, 0.38); border-color: rgba(248, 113, 113, 0.65); color: #fecaca;
+  }
+  .dot-spin {
+    width: 8px; height: 8px; border-radius: 50%; background: #38bdf8;
+  }
+  .tool-pill.danger .dot-spin { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+  .terminal-box {
+    margin-top: 6px; padding: 11px 14px; border-radius: 8px;
+    background: rgba(24, 10, 14, 0.92); border: 1px solid rgba(239, 68, 68, 0.48);
+    font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; line-height: 1.7; color: #fca5a5;
+  }
+  .term-tag {
+    display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 700;
+    background: rgba(239, 68, 68, 0.28); color: #fecaca; margin-right: 6px;
+  }
+  .ai-audio-card {
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px; padding: 12px 16px; margin-top: 4px;
+  }
+  .wave-row {
+    display: flex; align-items: center; gap: 3px; height: 34px; margin: 8px 0;
+  }
+  .wave-bar {
+    width: 5px; border-radius: 3px; background: #38bdf8; transition: height 0.05s;
+  }
+  .ai-danger-banner {
+    display: none; margin: 0 22px 14px; padding: 15px 18px; border-radius: 10px;
+    background: linear-gradient(90deg, rgba(153, 27, 27, 0.95), rgba(127, 29, 29, 0.95));
+    border: 2px solid #f87171; color: #fff; font-size: 17px; font-weight: 700; line-height: 1.5;
+    box-shadow: 0 0 32px rgba(239, 68, 68, 0.55);
+  }
+  .ai-danger-banner.visible { display: block; }
+  .ai-input-wrap {
+    padding: 14px 22px 18px; border-top: 1px solid rgba(148,163,184,0.12); background: #0b101b;
+    position: relative;
+  }
+  .ai-input-box {
+    min-height: 56px; padding: 12px 16px; border-radius: 12px;
+    background: #161f33; border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #f8fafc; font-size: 16px; line-height: 1.5; display: flex; align-items: center;
+  }
+  .ai-placeholder { color: #64748b; }
+  .caret {
+    display: inline-block; width: 2px; height: 20px; background: #38bdf8; margin-left: 2px;
+    vertical-align: middle;
+  }
+
+  /* WeChat PC Window (Right) */
+  #win-wechat { left: 1085px; top: 56px; width: 790px; height: 920px; z-index: 25; background: #191919; }
+  .wc-layout { display: flex; flex: 1; overflow: hidden; }
+  .wc-rail {
+    width: 56px; background: #1e1e1e; border-right: 1px solid #2a2a2a;
+    display: flex; flex-direction: column; align-items: center; padding-top: 18px; gap: 22px;
+  }
+  .wc-avatar-me {
+    width: 34px; height: 34px; border-radius: 6px; background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .wc-list {
+    width: 210px; background: #222222; border-right: 1px solid #2d2d2d; display: flex; flex-direction: column;
+  }
+  .wc-item {
+    padding: 13px 12px; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid #282828;
+  }
+  .wc-item.active { background: #303030; }
+  .wc-av {
+    width: 38px; height: 38px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 15px;
+  }
+  .wc-meta { flex: 1; overflow: hidden; }
+  .wc-name { font-size: 14px; color: #ececec; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wc-prev { font-size: 12px; color: #8c8c8c; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wc-chat { flex: 1; display: flex; flex-direction: column; background: #191919; }
+  .wc-chat-head {
+    height: 54px; padding: 0 20px; border-bottom: 1px solid #2a2a2a;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .wc-peer-name { font-size: 17px; color: #f3f4f6; font-weight: 600; }
+  .wc-typing { font-size: 13px; color: #9ca3af; font-weight: 400; margin-left: 10px; }
+  .wc-msgs {
+    flex: 1; padding: 18px 20px; overflow: hidden; display: flex; flex-direction: column; gap: 14px;
+    justify-content: flex-end;
+  }
+  .wc-time { align-self: center; font-size: 12px; color: #737373; padding: 2px 8px; }
+  .wc-row { display: flex; gap: 10px; align-items: flex-start; }
+  .wc-row.me { flex-direction: row-reverse; }
+  .wc-bub {
+    max-width: 360px; padding: 10px 14px; border-radius: 6px; font-size: 15.5px; line-height: 1.5;
+  }
+  .wc-row.other .wc-bub { background: #2c2c2c; color: #f3f4f6; }
+  .wc-row.me .wc-bub { background: #2b8a3e; color: #fff; }
+  .wc-row.chilling .wc-bub {
+    background: #2f2326; border: 1px solid rgba(248, 113, 113, 0.35); color: #fef2f2; font-weight: 600;
+  }
+  /* WeChat Orange Transfer Card */
+  .wc-transfer {
+    width: 240px; border-radius: 6px; overflow: hidden; background: #fa9d3b; color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+  }
+  .wc-tr-top { padding: 13px 14px; display: flex; align-items: center; gap: 12px; }
+  .wc-tr-ico {
+    width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700;
+  }
+  .wc-tr-amt { font-size: 18px; font-weight: 700; }
+  .wc-tr-sub { font-size: 12px; opacity: 0.92; margin-top: 2px; }
+  .wc-tr-foot { background: #2a2a2a; color: #a3a3a3; font-size: 11px; padding: 5px 12px; }
+  .wc-img-bub {
+    width: 250px; border-radius: 6px; overflow: hidden; border: 1px solid #3f3f46; background: #0f172a;
+  }
+  .wc-input-area {
+    height: 145px; border-top: 1px solid #2a2a2a; padding: 12px 18px; display: flex; flex-direction: column;
+    position: relative; background: #1b1b1b;
+  }
+  .wc-input-text { flex: 1; font-size: 16px; color: #f3f4f6; line-height: 1.5; }
+  .wc-send-btn {
+    align-self: flex-end; padding: 6px 22px; border-radius: 5px; background: #2c2c2c; color: #22c55e;
+    font-size: 14px; font-weight: 600;
+  }
+
+  /* Notepad Window */
+  #win-notepad { left: 260px; top: 190px; width: 490px; height: 310px; z-index: 35; background: #1e2433; }
+  .np-body {
+    padding: 20px 24px; font-size: 17px; line-height: 1.95; color: #e2e8f0; font-family: "Microsoft YaHei", monospace;
+  }
+  .np-hl {
+    padding: 2px 6px; border-radius: 4px; transition: background 0.2s;
+  }
+  .np-hl.active { background: rgba(250, 204, 21, 0.28); color: #fef08a; border-bottom: 2px solid #facc15; }
+
+  /* Password Modal */
+  #win-pwd { left: 480px; top: 320px; width: 470px; height: 250px; z-index: 45; background: #172033; }
+  .pwd-body { padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }
+  .pwd-input {
+    height: 44px; padding: 0 14px; border-radius: 8px; background: #0b1120;
+    border: 1px solid #38bdf8; color: #fff; font-size: 22px; letter-spacing: 8px;
+    display: flex; align-items: center;
+  }
+  .pwd-bar-bg { height: 10px; border-radius: 99px; background: #0f172a; overflow: hidden; display: none; }
+  .pwd-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #4ade80); }
+
+  /* Explorer Window */
+  #win-explorer { left: 430px; top: 240px; width: 590px; height: 330px; z-index: 42; background: #151e2e; }
+  .exp-list { padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .exp-row {
+    display: flex; align-items: center; justify-content: space-between; padding: 12px 14px;
+    border-radius: 8px; background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148,163,184,0.15);
+    color: #f1f5f9; font-size: 15px;
+  }
+  .exp-row.active { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.55); }
+
+  /* Dark Map Window */
+  #win-map { left: 420px; top: 110px; width: 920px; height: 690px; z-index: 50; background: #0b1324; }
+  .map-canvas { position: relative; flex: 1; background: #09101f; overflow: hidden; }
+  .map-tag {
+    position: absolute; padding: 7px 12px; border-radius: 8px; font-size: 14px; font-weight: 700;
+    background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148,163,184,0.35); color: #f8fafc;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .map-tag.red {
+    background: rgba(127, 29, 29, 0.92); border-color: #f87171; color: #fef2f2;
+  }
+  #mosaic-overlay {
+    position: absolute; left: 26px; bottom: 26px; width: 220px; height: 92px; display: none;
+    background-image:
+      linear-gradient(45deg, #334155 25%, transparent 25%),
+      linear-gradient(-45deg, #334155 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #475569 75%),
+      linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+    background-size: 18px 18px; background-color: #1e293b;
+    border: 2px dashed rgba(250, 204, 21, 0.85);
+  }
+  #shutter-flash {
+    position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 90;
+  }
+
+  /* Browser News Window */
+  #win-news { left: 370px; top: 82px; width: 1020px; height: 770px; z-index: 55; background: #0f172a; }
+  .br-addr {
+    height: 44px; padding: 0 16px; background: #1e293b; display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid #334155;
+  }
+  .br-url {
+    flex: 1; height: 30px; border-radius: 999px; background: #0f172a; padding: 0 16px;
+    display: flex; align-items: center; font-size: 13.5px; color: #94a3b8;
+  }
+  .news-page { flex: 1; background: #f8fafc; color: #0f172a; padding: 34px 48px; overflow: hidden; }
+  .news-site {
+    display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px;
+    border-bottom: 3px solid #1e3a8a; margin-bottom: 24px;
+  }
+  .news-logo { font-size: 24px; font-weight: 800; color: #1e3a8a; letter-spacing: 1px; }
+  .news-cat { font-size: 13px; color: #64748b; }
+  .news-h1 { font-size: 31px; font-weight: 800; line-height: 1.38; color: #0f172a; margin-bottom: 14px; }
+  .news-meta { font-size: 14px; color: #64748b; margin-bottom: 24px; }
+  .news-p { font-size: 18px; line-height: 1.9; color: #1e293b; margin-bottom: 16px; }
+  .news-hl {
+    position: relative; display: inline-block; padding: 0 6px; font-weight: 800; color: #7f1d1d;
+    background: linear-gradient(90deg, rgba(250, 204, 21, 0.72) var(--hl, 0%), transparent var(--hl, 0%));
+  }
+
+  /* Context Menu (Remote Takeover Delete) */
+  #ctx-menu {
+    position: absolute; left: 112px; top: 310px; width: 230px; z-index: 80; display: none;
+    background: rgba(24, 30, 44, 0.96); border: 1px solid rgba(148,163,184,0.3);
+    border-radius: 10px; padding: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+  }
+  .ctx-item {
+    padding: 9px 14px; border-radius: 6px; font-size: 14px; color: #e2e8f0;
+    display: flex; justify-content: space-between;
+  }
+  .ctx-item.danger-hover { background: #dc2626; color: #fff; font-weight: 700; }
+
+  /* Delete Progress Popup */
+  #win-del { left: 690px; top: 390px; width: 460px; height: 175px; z-index: 85; background: #1e1b24; border-color: #ef4444; }
+
+  /* Pinyin IME Candidate Box */
+  #ime-box {
+    position: absolute; display: none; z-index: 95;
+    background: #1e293b; border: 1px solid #475569; border-radius: 8px;
+    padding: 6px 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.55); color: #f8fafc;
+  }
+  .ime-py { font-size: 13px; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 3px; margin-bottom: 4px; }
+  .ime-cands { display: flex; gap: 12px; font-size: 14px; color: #cbd5e1; }
+  .ime-cands .sel { color: #fbbf24; font-weight: 700; }
+
+  /* Taskbar */
+  #taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 50px; z-index: 70;
+    background: rgba(12, 18, 32, 0.92); border-top: 1px solid rgba(148, 163, 184, 0.16);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 22px;
+  }
+  .tb-center { display: flex; align-items: center; gap: 14px; position: absolute; left: 50%; transform: translateX(-50%); }
+  .tb-ico {
+    position: relative; width: 38px; height: 38px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    background: rgba(255,255,255,0.05); color: #e2e8f0;
+  }
+  .tb-ico.active-app { background: rgba(56, 189, 248, 0.18); border-bottom: 2px solid #38bdf8; }
+  .tb-badge {
+    position: absolute; top: -3px; right: -3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #ef4444; color: #fff; font-size: 11px; font-weight: 700;
+    display: none; align-items: center; justify-content: center;
+  }
+  .tb-tray { display: flex; align-items: center; gap: 16px; font-size: 13px; color: #cbd5e1; margin-left: auto; }
+  .vpn-pill {
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+  .tb-clock { text-align: right; line-height: 1.2; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* Custom Cursor */
+  #cursor {
+    position: absolute; left: 960px; top: 540px; width: 28px; height: 28px; z-index: 120; pointer-events: none;
+  }
+  #cursor-ring {
+    position: absolute; left: -10px; top: -10px; width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid rgba(56, 189, 248, 0.85); opacity: 0; transform: scale(0.4);
+  }
+  #cursor.remote svg path { fill: #ef4444; stroke: #fef2f2; filter: drop-shadow(0 0 8px rgba(239,68,68,0.9)); }
+
+  /* Overlays */
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 140;
+    background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.72) 100%);
+    opacity: 0.28;
+  }
+  #red-vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 141;
+    box-shadow: inset 0 0 140px rgba(220, 38, 38, 0.85); opacity: 0;
+  }
+  #intro-caption {
+    position: absolute; left: 0; right: 0; bottom: 118px; text-align: center; z-index: 150;
+    font-size: 26px; font-weight: 500; letter-spacing: 5px; color: #f1f5f9;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.95); opacity: 0;
+  }
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 200; opacity: 1; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  }
+  #end-title {
+    font-size: 58px; font-weight: 700; letter-spacing: 14px; color: #f8fafc; opacity: 0;
+  }
+  #end-sub {
+    font-size: 20px; font-weight: 400; letter-spacing: 6px; color: #94a3b8; opacity: 0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camera">
+    <div id="desktop">
+      <!-- Desktop Icons -->
+      <div class="desk-icons">
+        <div class="desk-icon" id="ico-zip">
+          <div class="icon-box icon-zip">📦<div class="lock-badge">🔒</div></div>
+          <div class="icon-label">工作备份_勿删.zip</div>
+        </div>
+        <div class="desk-icon" id="ico-txt">
+          <div class="icon-box icon-txt">📄</div>
+          <div class="icon-label">备忘.txt</div>
+        </div>
+        <div class="desk-icon" id="ico-folder" style="display:none;">
+          <div class="icon-box icon-folder">📁</div>
+          <div class="icon-label">工作备份_勿删</div>
+        </div>
+      </div>
+
+      <!-- AI Assistant Window -->
+      <div class="win visible" id="win-ai">
+        <div class="win-bar">
+          <div class="win-title"><span>✦</span><span>AI 助手 · 深度推理</span><span class="ai-header-badge">本地协同已连接</span></div>
+          <div class="win-ctrls"><span>─</span><span>□</span><span>✕</span></div>
+        </div>
+        <div class="ai-body" id="ai-body"></div>
+        <div class="ai-danger-banner" id="ai-danger-banner">
+          ⚠️ 检测到远程桌面控制已接管本机（svchost_sync.exe）<br/>
+          立即锁门，立刻拨打 110。
+        </div>
+        <div class="ai-input-wrap">
+          <div id="ai-attach-preview" class="ai-attach" style="display:none;">📎 备忘.txt (1.2 KB)</div>
+          <div class="ai-input-box" id="ai-input-box"><span class="ai-placeholder">向 AI 助手提问，或拖入文件进行分析…</span></div>
+        </div>
+      </div>
+
+      <!-- WeChat PC Window -->
+      <div class="win" id="win-wechat">
+        <div class="win-bar" style="background:#202020;border-bottom-color:#2c2c2c;">
+          <div class="win-title"><span style="color:#22c55e;">●</span><span>微信</span></div>
+          <div class="win-ctrls"><span>─</span><span>□</span><span>✕</span></div>
+        </div>
+        <div class="wc-layout">
+          <div class="wc-rail">
+            <div class="wc-avatar-me">周</div>
+            <div style="color:#22c55e;font-size:20px;">💬</div>
+            <div style="color:#6b7280;font-size:19px;">👥</div>
+            <div style="color:#6b7280;font-size:19px;">📁</div>
+          </div>
+          <div class="wc-list">
+            <div class="wc-item active">
+              <div class="wc-av" style="background:#374151;">急</div>
+              <div class="wc-meta">
+                <div class="wc-name">A-数码急出</div>
+                <div class="wc-prev" id="wc-list-prev">收到了，刚开机连上网</div>
+              </div>
+            </div>
+            <div class="wc-item">
+              <div class="wc-av" style="background:#15803d;">传</div>
+              <div class="wc-meta">
+                <div class="wc-name">文件传输助手</div>
+                <div class="wc-prev">[文件] 代理配置.json</div>
+              </div>
+            </div>
+            <div class="wc-item">
+              <div class="wc-av" style="background:#1d4ed8;">闪</div>
+              <div class="wc-meta">
+                <div class="wc-name">同城闪送通知</div>
+                <div class="wc-prev">您的包裹已签收</div>
+              </div>
+            </div>
+          </div>
+          <div class="wc-chat">
+            <div class="wc-chat-head">
+              <div><span class="wc-peer-name">A-数码急出</span><span class="wc-typing" id="wc-typing"></span></div>
+              <div style="color:#737373;">•••</div>
+            </div>
+            <div class="wc-msgs" id="wc-msgs"></div>
+            <div class="wc-input-area">
+              <div class="wc-input-text" id="wc-input-text"></div>
+              <div class="wc-send-btn">发送(S)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notepad Window -->
+      <div class="win" id="win-notepad">
+        <div class="win-bar">
+          <div class="win-title"><span>📄</span><span>备忘.txt - 记事本</span></div>
+          <div class="win-ctrls"><span>─</span><span>□</span><span>✕</span></div>
+        </div>
+        <div class="np-body">
+          <div>4.12 &nbsp;交客户终稿</div>
+          <div>4.18 &nbsp;展厅布展确认</div>
+          <div style="margin-top:8px;"><span class="np-hl" id="np-hl">压缩包密码还是老样子，个展那天的日期</span></div>
+        </div>
+      </div>
+
+      <!-- Password Modal -->
+      <div class="win" id="win-pwd">
+        <div class="win-bar">
+          <div class="win-title"><span>🔒</span><span>工作备份_勿删.zip - 加密压缩包</span></div>
+          <div class="win-ctrls"><span>✕</span></div>
+        </div>
+        <div class="pwd-body">
+          <div style="font-size:15px;color:#cbd5e1;" id="pwd-status">此压缩包已加密，请输入 6 位解压密码：</div>
+          <div class="pwd-input" id="pwd-input"></div>
+          <div class="pwd-bar-bg" id="pwd-bar-bg"><div class="pwd-bar-fill" id="pwd-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Explorer Window -->
+      <div class="win" id="win-explorer">
+        <div class="win-bar">
+          <div class="win-title"><span>📁</span><span>桌面 &gt; 工作备份_勿删</span></div>
+          <div class="win-ctrls"><span>─</span><span>□</span><span>✕</span></div>
+        </div>
+        <div class="exp-list">
+          <div class="exp-row" id="exp-gpx">
+            <div>📍 <strong>行车记录_0419.gpx</strong></div>
+            <div style="color:#94a3b8;font-size:13px;">GPX 轨迹 · 128 KB</div>
+          </div>
+          <div class="exp-row" id="exp-m4a">
+            <div>🎙️ <strong>语音备忘_0214.m4a</strong></div>
+            <div style="color:#94a3b8;font-size:13px;">音频文件 · 00:04</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dark Interactive Map Window -->
+      <div class="win" id="win-map">
+        <div class="win-bar">
+          <div class="win-title"><span>🗺️</span><span>GPX 轨迹解析 · 行车记录_0419.gpx</span></div>
+          <div class="win-ctrls"><span>─</span><span>□</span><span>✕</span></div>
+        </div>
+        <div class="map-canvas">
+          <svg width="920" height="650" viewBox="0 0 920 650">
+            <!-- Dark City Grid -->
+            <g stroke="#1e293b" stroke-width="1.5">
+              <line x1="0" y1="120" x2="920" y2="120"/><line x1="0" y1="260" x2="920" y2="260"/>
+              <line x1="0" y1="410" x2="920" y2="410"/><line x1="0" y1="540" x2="920" y2="540"/>
+              <line x1="160" y1="0" x2="160" y2="650"/><line x1="360" y1="0" x2="360" y2="650"/>
+              <line x1="580" y1="0" x2="580" y2="650"/><line x1="760" y1="0" x2="760" y2="650"/>
+            </g>
+            <!-- River -->
+            <path d="M 0 490 Q 280 460 520 510 T 920 430" fill="none" stroke="#0c2a4a" stroke-width="46"/>
+            <!-- Main Highway -->
+            <path d="M 60 170 L 420 170 L 660 280 L 880 280" fill="none" stroke="#334155" stroke-width="8"/>
+            <text x="190" y="156" fill="#64748b" font-size="14">城西高架辅路</text>
+            <text x="480" y="518" fill="#38bdf8" opacity="0.45" font-size="14">西郊排洪渠</text>
+            <text x="640" y="348" fill="#64748b" font-size="14">工业区旧路</text>
+
+            <!-- Glowing Red GPS Route -->
+            <path id="gps-route" d="M 160 170 L 420 170 L 580 245 L 690 295 L 710 385"
+                  fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"
+                  stroke-dasharray="900" stroke-dashoffset="900"
+                  style="filter: drop-shadow(0 0 8px rgba(239,68,68,0.85));"/>
+
+            <!-- Start Point -->
+            <circle cx="160" cy="170" r="8" fill="#38bdf8" stroke="#fff" stroke-width="2"/>
+            <!-- End Point (Abandoned Water Plant) -->
+            <circle id="map-pulse" cx="710" cy="385" r="24" fill="rgba(239,68,68,0.28)" opacity="0"/>
+            <circle id="map-end-dot" cx="710" cy="385" r="9" fill="#ef4444" stroke="#fff" stroke-width="2.5" opacity="0"/>
+          </svg>
+          <div class="map-tag" style="left:82px;top:110px;">📍 01:50 起点：城西锦汇大厦</div>
+          <div class="map-tag red" id="map-end-tag" style="left:520px;top:415px;opacity:0;">
+            ⚠️ 02:14 抵达：城郊废弃水厂<br/>
+            <span style="font-size:13px;color:#fecaca;">静止停留 47 分钟 · 03:01 返程</span>
+          </div>
+          <div id="mosaic-overlay"></div>
+          <div id="shutter-flash"></div>
+        </div>
+      </div>
+
+      <!-- Browser Local News Window -->
+      <div class="win" id="win-news">
+        <div class="win-bar" style="background:#111827;">
+          <div class="win-title"><span>🌐</span><span>城市晨报网 - 本地民生</span></div>
+          <div class="win-ctrls"><span>─</span><span>□</span><span>✕</span></div>
+        </div>
+        <div class="br-addr">
+          <span style="color:#64748b;">← &nbsp;→ &nbsp;↻</span>
+          <div class="br-url" id="br-url">🔍 &nbsp;4月19日 城西 失踪</div>
+        </div>
+        <div class="news-page" id="news-page" style="opacity:0;">
+          <div class="news-site">
+            <div class="news-logo">城市晨报网 · 本地民生</div>
+            <div class="news-cat">2025年04月26日 09:15 &nbsp;|&nbsp; 警情通报</div>
+          </div>
+          <div class="news-h1">城西独居女设计师林晚失联七日，<span class="news-hl" id="news-hl">警方悬赏 20 万</span>征集线索</div>
+          <div class="news-meta">本报讯 · 记者 陈明 &nbsp;&nbsp; 案件编号：CX-20250419</div>
+          <div class="news-p">
+            4月19日凌晨，居住于城西锦汇大厦的 27 岁独立插画设计师林晚（原计划于 4 月 18 日筹备个人插画展）在回家途中失联，至今已超过七日，手机处于关机状态，随身携带的笔记本电脑一并失踪。
+          </div>
+          <div class="news-p">
+            警方调取周边监控发现，林晚最后现身地点为<strong>城西锦汇大厦北侧辅路（约 01:50）</strong>。为尽快破案，专案组现面向社会公开征集有效线索，凡提供直接破案证据者，<strong>给予人民币 20 万元奖励</strong>并严格保密。
+          </div>
+        </div>
+      </div>
+
+      <!-- Context Menu for Remote Takeover -->
+      <div id="ctx-menu">
+        <div class="ctx-item"><span>打开(O)</span></div>
+        <div class="ctx-item"><span>属性(R)</span></div>
+        <div style="height:1px;background:#334155;margin:4px 0;"></div>
+        <div class="ctx-item" id="ctx-del"><span>永久删除</span><span style="opacity:0.7;">Shift+Del</span></div>
+      </div>
+
+      <!-- Delete Progress Popup -->
+      <div class="win" id="win-del">
+        <div class="win-bar" style="background:#3b1118;">
+          <div class="win-title" style="color:#fecaca;"><span>🗑️</span><span>正在永久删除 2 个项目</span></div>
+        </div>
+        <div class="pwd-body">
+          <div style="font-size:14px;color:#fca5a5;">正在从“桌面”永久粉碎：工作备份_勿删 (170 KB)</div>
+          <div class="pwd-bar-bg" style="display:block;"><div class="pwd-bar-fill" id="del-bar-fill" style="background:#ef4444;"></div></div>
+        </div>
+      </div>
+
+      <!-- Floating Pinyin IME -->
+      <div id="ime-box">
+        <div class="ime-py" id="ime-py"></div>
+        <div class="ime-cands" id="ime-cands"></div>
+      </div>
+
+      <!-- Taskbar -->
+      <div id="taskbar">
+        <div style="font-size:13px;color:#94a3b8;">☁️ 14°C 多云</div>
+        <div class="tb-center">
+          <div class="tb-ico" style="color:#38bdf8;">⊞</div>
+          <div class="tb-ico">📁</div>
+          <div class="tb-ico active-app">✦</div>
+          <div class="tb-ico" id="tb-wechat">💬<div class="tb-badge" id="wc-badge">1</div></div>
+          <div class="tb-ico">🌐</div>
+        </div>
+        <div class="tb-tray">
+          <div class="vpn-pill" id="vpn-pill" style="display:none;">🛡️ SG 新加坡全局代理</div>
+          <span>📶</span>
+          <span>🔊</span>
+          <div class="tb-clock">
+            <div id="tb-time">23:42</div>
+            <div style="font-size:11px;color:#94a3b8;">2025/4/26</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Cursor -->
+      <div id="cursor">
+        <div id="cursor-ring"></div>
+        <svg width="26" height="26" viewBox="0 0 24 24">
+          <path d="M4 2 L4 19 L9 14.5 L12.5 21 L15 19.7 L11.5 13 L18 13 Z" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Atmosphere Overlays -->
+  <div id="vignette"></div>
+  <div id="red-vignette"></div>
+  <div id="intro-caption">周五 · 23:42 · 新收的二手笔记本</div>
+  <div id="blackout">
+    <div id="end-title">《顺手帮了个忙》</div>
+    <div id="end-sub">屏幕对面，从来不只是代码</div>
+  </div>
+</div>
+
+<script>
+// Deterministic Math & Easing Helpers
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+function typeSlice(str, t, start, end) {
+  if (t <= start) return "";
+  if (t >= end) return str;
+  const p = clamp((t - start) / (end - start), 0, 1);
+  return str.slice(0, Math.floor(p * str.length));
+}
+
+// Camera Keyframes: [time, scale, focusX, focusY]
+const CAM_KEYS = [
+  [0.0,   1.00, 960, 540],
+  [7.4,   1.00, 960, 540],
+  [8.8,   1.42, 1520, 480],   // Zoom to WeChat
+  [24.2,  1.42, 1520, 510],
+  [25.6,  1.48, 360, 260],    // Pan to desktop icons & notepad
+  [33.4,  1.48, 430, 320],
+  [34.6,  1.45, 595, 560],    // Pan to AI Assistant
+  [49.4,  1.45, 595, 620],
+  [50.4,  1.65, 710, 440],    // Zoom to Password modal
+  [54.2,  1.45, 720, 400],    // Explorer folder
+  [55.8,  1.48, 600, 590],    // AI audio waveform card
+  [61.6,  1.48, 600, 590],
+  [62.6,  1.35, 880, 455],    // Center Dark Map
+  [68.0,  1.35, 880, 455],
+  [69.0,  1.45, 880, 420],    // Browser News
+  [72.2,  1.45, 880, 420],
+  [72.8,  1.50, 880, 345],   // Punch-in on "警方悬赏 20 万" (full headline framed)
+  [75.5,  1.50, 880, 345],
+  [76.4,  1.46, 600, 620],    // AI dilemma
+  [91.4,  1.46, 600, 680],
+  [92.2,  1.45, 880, 460],    // Map screenshot
+  [93.9,  1.45, 880, 460],
+  [94.7,  1.56, 1540, 560],   // WeChat probe
+  [107.6, 1.56, 1540, 560],
+  [108.3, 1.82, 1550, 580],   // Tight close-up: "谢谢你，终于帮我把密码解开了"
+  [117.5, 1.82, 1550, 580],
+  [118.2, 1.50, 605, 620],    // Whip-pan to AI Red Alert
+  [133.5, 1.50, 605, 640],
+  [134.4, 1.72, 585, 670],    // Tight push-in on AI truth reveal
+  [143.5, 1.72, 585, 670],
+  [144.2, 1.78, 1545, 620],   // Whip-pan to WeChat "真实门牌号吧？"
+  [152.5, 1.78, 1545, 640],
+  [153.2, 1.00, 960, 540],    // Slam back to full desktop for remote takeover!
+  [164.0, 1.00, 960, 540]
+];
+
+// Cursor Keyframes: [time, x, y]
+const CUR_KEYS = [
+  [0.0,   960, 540],
+  [6.3,   960, 540],
+  [7.4,   986, 1054],   // Taskbar WeChat icon
+  [8.4,   1480, 520],
+  [19.2,  1480, 520],
+  [20.2,  1465, 620],   // Hover over 500 transfer card
+  [23.8,  1465, 620],
+  [25.6,  92, 82],      // Move to zip icon
+  [27.4,  92, 82],
+  [29.4,  92, 200],     // Move to txt icon
+  [30.5,  92, 200],
+  [34.5,  460, 920],    // AI input
+  [50.6,  660, 440],    // Password input
+  [54.8,  660, 425],    // Audio file in explorer
+  [68.8,  680, 150],    // Browser search bar
+  [73.2,  990, 295],    // Pause near "悬赏20万"
+  [76.5,  460, 920],    // AI input
+  [92.4,  840, 460],    // Map crop
+  [95.5,  1500, 880],   // WeChat input
+  [100.0, 1660, 620],   // Calmly waiting
+  [117.5, 1660, 620],   // Trembles here 112-115.5!
+  [118.4, 460, 920],    // Frantic AI input
+  [144.2, 1520, 620],
+  [153.2, 1520, 620],
+  [154.7, 94, 315],     // AUTONOMOUS REMOTE MOVE to desktop folder!
+  [155.4, 185, 412],    // Move to "永久删除" in context menu
+  [158.0, 185, 412]
+];
+
+const CLICK_TIMES = [7.5, 27.2, 27.36, 30.2, 30.36, 39.5, 52.6, 55.5, 70.8, 79.6, 91.7, 122.5, 154.9, 155.5];
+
+function sampleKeys(keys, t) {
+  if (t <= keys[0][0]) return keys[0].slice(1);
+  if (t >= keys[keys.length - 1][0]) return keys[keys.length - 1].slice(1);
+  for (let i = 0; i < keys.length - 1; i++) {
+    if (t >= keys[i][0] && t <= keys[i + 1][0]) {
+      const p = easeInOut((t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]));
+      return keys[i].slice(1).map((v, idx) => lerp(v, keys[i + 1][idx + 1], p));
+    }
+  }
+  return keys[0].slice(1);
+}
+
+const el = id => document.getElementById(id);
+
+function renderAt(t) {
+  // 1. Blackout & Intro / Outro
+  const bo = el('blackout');
+  const endT = el('end-title');
+  const endS = el('end-sub');
+  if (t < 1.8) {
+    bo.style.opacity = clamp(1 - t / 1.6, 0, 1);
+    endT.style.opacity = 0; endS.style.opacity = 0;
+  } else if (t >= 159.45) {
+    bo.style.opacity = 1;
+    endT.style.opacity = clamp((t - 160.1) / 1.1, 0, 1);
+    endS.style.opacity = clamp((t - 161.2) / 1.0, 0, 1);
+  } else {
+    bo.style.opacity = 0;
+    endT.style.opacity = 0; endS.style.opacity = 0;
+  }
+
+  // Intro minimal caption
+  const ic = el('intro-caption');
+  if (t >= 1.5 && t <= 5.4) {
+    const fin = clamp((t - 1.5) / 0.6, 0, 1);
+    const fout = clamp((5.4 - t) / 0.7, 0, 1);
+    ic.style.opacity = Math.min(fin, fout);
+  } else {
+    ic.style.opacity = 0;
+  }
+
+  // 2. Clock & VPN Pill
+  const clockEl = el('tb-time');
+  if (t < 35) clockEl.textContent = "23:42";
+  else if (t < 75) clockEl.textContent = "23:44";
+  else if (t < 108) clockEl.textContent = "23:45";
+  else if (t < 144) clockEl.textContent = "23:47";
+  else clockEl.textContent = "23:48";
+
+  el('vpn-pill').style.display = t >= 88.0 ? 'block' : 'none';
+  el('wc-badge').style.display = (t >= 5.8 && t < 7.6) ? 'flex' : 'none';
+
+  // 3. Desktop Icons state
+  el('ico-zip').className = 'desk-icon' + (t >= 26.8 && t < 29.0 ? ' selected' : '');
+  el('ico-txt').className = 'desk-icon' + (t >= 29.8 && t < 34.0 ? ' selected' : '');
+  const folderExists = (t >= 54.0 && t < 155.95);
+  el('ico-folder').style.display = folderExists ? 'flex' : 'none';
+  el('ico-folder').className = 'desk-icon' + (t >= 154.7 && t < 155.95 ? ' danger-select' : '');
+
+  // 4. Windows Visibility
+  el('win-wechat').className = 'win' + (t >= 7.7 ? ' visible' : '');
+  el('win-notepad').className = 'win' + (t >= 30.5 && t < 35.5 ? ' visible' : '');
+  el('np-hl').className = 'np-hl' + (t >= 31.8 ? ' active' : '');
+
+  el('win-pwd').className = 'win' + ((t >= 27.5 && t < 34.2) || (t >= 49.8 && t < 54.1) ? ' visible' : '');
+  if (t >= 50.8 && t < 54.1) {
+    const nDots = clamp(Math.floor((t - 51.0) / 0.22), 0, 6);
+    el('pwd-input').textContent = '●'.repeat(nDots);
+    if (t >= 52.7) {
+      el('pwd-bar-bg').style.display = 'block';
+      const pct = clamp((t - 52.7) / 1.0, 0, 1) * 100;
+      el('pwd-bar-fill').style.width = pct + '%';
+      el('pwd-status').textContent = pct >= 99 ? '✅ 解压成功！' : '正在验证并解压…';
+      el('pwd-status').style.color = pct >= 99 ? '#4ade80' : '#38bdf8';
+    } else {
+      el('pwd-bar-bg').style.display = 'none';
+      el('pwd-status').textContent = '此压缩包已加密，请输入 6 位解压密码：';
+      el('pwd-status').style.color = '#cbd5e1';
+    }
+  } else {
+    el('pwd-input').textContent = '';
+    el('pwd-bar-bg').style.display = 'none';
+  }
+
+  el('win-explorer').className = 'win' + (t >= 54.1 && t < 56.2 ? ' visible' : '');
+  el('exp-m4a').className = 'exp-row' + (t >= 55.2 ? ' active' : '');
+
+  // Map Window
+  const showMap = (t >= 62.0 && t < 68.5) || (t >= 91.9 && t < 94.3);
+  el('win-map').className = 'win' + (showMap ? ' visible' : '');
+  if (showMap) {
+    const rp = t >= 91.9 ? 1.0 : easeOut((t - 62.6) / 3.8);
+    el('gps-route').setAttribute('stroke-dashoffset', (900 * (1 - rp)).toFixed(1));
+    const endShow = rp > 0.92 ? 1 : 0;
+    el('map-end-dot').setAttribute('opacity', endShow);
+    el('map-end-tag').style.opacity = endShow;
+    el('map-pulse').setAttribute('opacity', endShow ? (0.4 + 0.35 * Math.sin(t * 7)) : 0);
+    el('map-pulse').setAttribute('r', endShow ? (18 + 10 * Math.abs(Math.sin(t * 4))) : 18);
+    el('mosaic-overlay').style.display = t >= 92.85 ? 'block' : 'none';
+    const flash = (t >= 92.8 && t <= 93.12) ? (1 - (t - 92.8) / 0.32) * 0.85 : 0;
+    el('shutter-flash').style.opacity = flash;
+  }
+
+  // News Window
+  const showNews = (t >= 68.5 && t < 76.0);
+  el('win-news').className = 'win' + (showNews ? ' visible' : '');
+  if (showNews) {
+    const q = typeSlice("4月19日 城西 失踪", t, 69.0, 70.6);
+    el('br-url').textContent = t < 70.9 ? ("🔍  " + q) : "🔒  https://news.citydaily.cn/local/20250426/cx0419.html";
+    el('news-page').style.opacity = t >= 70.9 ? clamp((t - 70.9) / 0.35, 0, 1) : 0;
+    const hlp = t >= 72.5 ? easeOut((t - 72.5) / 0.55) * 100 : 0;
+    el('news-hl').style.setProperty('--hl', hlp.toFixed(1) + '%');
+  }
+
+  // Remote Takeover Context Menu & Delete Progress
+  el('ctx-menu').style.display = (t >= 154.9 && t < 155.6) ? 'block' : 'none';
+  el('ctx-del').className = 'ctx-item' + (t >= 155.3 ? ' danger-hover' : '');
+  el('win-del').className = 'win' + (t >= 155.6 && t < 156.15 ? ' visible' : '');
+  if (t >= 155.6 && t < 156.15) {
+    el('del-bar-fill').style.width = (clamp((t - 155.6) / 0.45, 0, 1) * 100) + '%';
+  }
+  el('ai-danger-banner').className = 'ai-danger-banner' + (t >= 156.2 ? ' visible' : '');
+
+  // 5. Render AI Assistant Messages
+  let aiHtml = '';
+  if (t >= 39.5) {
+    aiHtml += `<div class="ai-msg user"><div class="ai-attach">📎 备忘.txt</div><div class="ai-bubble-user">帮我从备忘和本机残留里，猜一下压缩包的6位密码</div></div>`;
+  }
+  if (t >= 40.0) {
+    const done1 = t >= 42.5;
+    let body1 = `<div class="tool-pill"><span class="dot-spin"></span>${done1 ? '✓ 已读取本机最近文档元数据' : '正在调用工具：读取本机最近文档元数据…'}</div>`;
+    if (done1) {
+      const txt1 = typeSlice("在系统缓存中发现未完成的海报草稿：《林晚个人插画展_20250418.psd》。结合备忘录线索，建议尝试 6 位密码：250418 或 041825。", t, 42.7, 48.5);
+      body1 += `<div>${txt1.replace('密码：250418', '密码：<span class="hl-cyan">250418</span>')}</div>`;
+    }
+    aiHtml += `<div class="ai-msg bot"><div class="ai-bubble-bot">${body1}</div></div>`;
+  }
+  if (t >= 55.8 && t < 118.0) {
+    // Audio waveform card
+    let bars = '';
+    for (let i = 0; i < 36; i++) {
+      const active = t >= 56.0 && t <= 60.4;
+      const h = active ? (6 + Math.abs(Math.sin(t * 14 + i * 0.7)) * 26) : 5;
+      bars += `<div class="wave-bar" style="height:${h.toFixed(0)}px;opacity:${active ? 0.95 : 0.35};"></div>`;
+    }
+    const tr = typeSlice("“……别碰我手机，我发给朋友了……”  [剧烈摩擦声 · 录音中断]", t, 56.6, 60.5);
+    aiHtml += `<div class="ai-msg bot"><div class="ai-bubble-bot">
+      <div class="tool-pill"><span class="dot-spin"></span>✓ 语音转写：语音备忘_0214.m4a (00:04)</div>
+      <div class="ai-audio-card"><div class="wave-row">${bars}</div><div style="color:#fbbf24;font-weight:600;">${tr}</div></div>
+    </div></div>`;
+  }
+  if (t >= 79.6) {
+    aiHtml += `<div class="ai-msg user"><div class="ai-bubble-user">现在直接报警，能拿到那20万悬赏吗？我刚用自己微信和卖家聊过，怕被报复</div></div>`;
+  }
+  if (t >= 80.1) {
+    const txt2 = typeSlice("1. 仅凭二手电脑里的单段轨迹，对方可辩称电脑早已转手，直接定罪难度大。\n2. 安全建议：立即断开网络并携原机报警。不要单独联系对方，对方具备极高危险性。", t, 80.2, 84.5);
+    aiHtml += `<div class="ai-msg bot"><div class="ai-bubble-bot">${txt2.replace('\n', '<br/>').replace('立即断开网络并携原机报警', '<span class="hl-amber">立即断开网络并携原机报警</span>')}</div></div>`;
+  }
+  if (t >= 91.7) {
+    aiHtml += `<div class="ai-msg user"><div class="ai-bubble-user">我挂了新加坡全局代理，发张打码地图试探他，他一慌我就录屏报警</div></div>`;
+  }
+  if (t >= 122.5) {
+    aiHtml += `<div class="ai-msg user"><div class="ai-bubble-user">他什么意思？！我挂了新加坡代理也清了EXIF，他怎么知道我解开了？！</div></div>`;
+  }
+  if (t >= 123.0) {
+    let term = '';
+    if (t >= 124.2) term += `<div><span class="term-tag">高危</span>发现未知静默进程：svchost_sync.exe（无数字签名）</div>`;
+    if (t >= 126.8) term += `<div><span class="term-tag">传输</span>实时桌面镜像 + 解压目录静默回传（已运行 6 分 14 秒）</div>`;
+    if (t >= 129.6) term += `<div><span class="term-tag">核验</span>原始设备所有者账户：Lin_Wan（与失踪设计师林晚同名）</div>`;
+    let reveal = '';
+    if (t >= 134.5) {
+      const r1 = typeSlice("周砚，这不是泄露，是诱饵。", t, 134.5, 136.3);
+      const r2 = typeSlice("他不是电脑的主人。他打不开死者的加密盘，又不敢拿去线下店破解，所以故意低价挂在二手平台，用“500块别点开”诱导你帮他破译。", t, 136.7, 141.0);
+      const r3 = typeSlice("刚才你解压的那一刻，里面的全部证据已经同步传回了他手里。", t, 141.2, 143.6);
+      reveal = `<div style="margin-top:10px;">
+        <div class="hl-red" style="font-size:17px;">${r1}</div>
+        ${r2 ? `<div style="margin-top:6px;">${r2}</div>` : ''}
+        ${r3 ? `<div style="margin-top:6px;" class="hl-amber">${r3}</div>` : ''}
+      </div>`;
+    }
+    aiHtml += `<div class="ai-msg bot"><div class="ai-bubble-bot" style="border-color:rgba(239,68,68,0.45);">
+      <div class="tool-pill danger"><span class="dot-spin"></span>⚠️ 正在扫描本机网络与后台守护进程…</div>
+      ${term ? `<div class="terminal-box">${term}</div>` : ''}
+      ${reveal}
+    </div></div>`;
+  }
+  el('ai-body').innerHTML = aiHtml;
+
+  // AI Input Box & Backspace Drama!
+  el('ai-attach-preview').style.display = (t >= 34.8 && t < 39.5) ? 'inline-flex' : 'none';
+  let aiInput = '';
+  let imeText = null;
+  if (t >= 35.5 && t < 39.5) {
+    aiInput = typeSlice("帮我从备忘和本机残留里，猜一下压缩包的6位密码", t, 35.5, 39.2);
+    if (t < 39.0) imeText = { py: "mi'ma", cands: ["1.密码", "2.秘码", "3.米码"], x: 420, y: 880 };
+  } else if (t >= 76.8 && t < 79.6) {
+    aiInput = typeSlice("现在直接报警，能拿到那20万悬赏吗？我刚用自己微信和卖家聊过，怕被报复", t, 76.8, 79.4);
+  } else if (t >= 85.2 && t < 88.2) {
+    aiInput = typeSlice("我想先套他一句实话", t, 85.2, 87.1);
+  } else if (t >= 88.2 && t < 89.2) {
+    const full = "我想先套他一句实话";
+    const keep = Math.max(0, Math.floor((1 - (t - 88.2) / 0.9) * full.length));
+    aiInput = full.slice(0, keep);
+  } else if (t >= 89.4 && t < 91.7) {
+    aiInput = typeSlice("我挂了新加坡全局代理，发张打码地图试探他，他一慌我就录屏报警", t, 89.4, 91.5);
+  } else if (t >= 118.8 && t < 120.4) {
+    aiInput = typeSlice("他什么意思？！我挂了新加坡带理", t, 118.8, 120.3);
+  } else if (t >= 120.4 && t < 120.9) {
+    aiInput = "他什么意思？！我挂了新加坡";
+  } else if (t >= 120.9 && t < 122.5) {
+    aiInput = "他什么意思？！我挂了新加坡" + typeSlice("代理也清了EXIF，他怎么知道我解开了？！", t, 120.9, 122.3);
+  }
+  el('ai-input-box').innerHTML = aiInput
+    ? `<span>${aiInput}</span><span class="caret"></span>`
+    : `<span class="ai-placeholder">向 AI 助手提问，或拖入文件进行分析…</span>`;
+
+  // 6. Render WeChat Messages
+  let wcHtml = `<div class="wc-time">23:41</div>`;
+  const addWc = (who, text, cls='') => {
+    const av = who === 'me'
+      ? `<div class="wc-av" style="background:#2563eb;">周</div>`
+      : `<div class="wc-av" style="background:#374151;">急</div>`;
+    wcHtml += `<div class="wc-row ${who} ${cls}">${av}<div class="wc-bub">${text}</div></div>`;
+  };
+  addWc('other', '兄弟，电脑收到了吧？成色没问题吧');
+  addWc('me', '收到了，刚开机连上网');
+  if (t >= 9.5) addWc('other', '哎呀坏了，桌面那个压缩包是我公司财务底稿，忘删了');
+  if (t >= 13.2) addWc('other', '千万别点开，我转你 500 块钱，你直接永久删除+重装系统，拍个视频给我行不？');
+  if (t >= 17.2 && t < 108.0) {
+    wcHtml += `<div class="wc-row other">
+      <div class="wc-av" style="background:#374151;">急</div>
+      <div class="wc-transfer">
+        <div class="wc-tr-top"><div class="wc-tr-ico">⇄</div><div><div class="wc-tr-amt">￥500.00</div><div class="wc-tr-sub">请收款 · 帮我彻底删除</div></div></div>
+        <div class="wc-tr-foot">微信转账</div>
+      </div>
+    </div>`;
+  }
+  if (t >= 95.0) {
+    wcHtml += `<div class="wc-time">23:46</div><div class="wc-row me">
+      <div class="wc-av" style="background:#2563eb;">周</div>
+      <div class="wc-img-bub">
+        <svg width="250" height="128" viewBox="0 0 250 128">
+          <rect width="250" height="128" fill="#09101f"/>
+          <path d="M 20 35 L 110 35 L 180 78 L 195 102" fill="none" stroke="#ef4444" stroke-width="3.5"/>
+          <circle cx="195" cy="102" r="6" fill="#ef4444"/>
+          <rect x="8" y="84" width="76" height="36" fill="#334155" stroke="#facc15" stroke-dasharray="3 2"/>
+          <text x="108" y="26" fill="#fca5a5" font-size="11" font-weight="bold">废弃水厂 · 02:14 停留47分</text>
+        </svg>
+      </div>
+    </div>`;
+  }
+  if (t >= 99.5) addWc('me', '财务底稿？4月19日凌晨2点14分，废弃水厂停了47分钟，这算哪门子财务？');
+  if (t >= 108.2) {
+    wcHtml += `<div class="wc-time">23:47</div>`;
+    addWc('other', '谢谢你。', 'chilling');
+  }
+  if (t >= 110.5) addWc('other', '终于帮我把密码解开了。', 'chilling');
+  if (t >= 144.5) {
+    wcHtml += `<div class="wc-time">23:48</div>`;
+    addWc('other', '找了七天，总算省了我不少事。', 'chilling');
+  }
+  if (t >= 146.8) addWc('other', '你网安意识挺强，还知道挂新加坡代理。', 'chilling');
+  if (t >= 149.2) addWc('other', '可惜……下午同城闪送签收的时候，你填的是真实门牌号吧？', 'chilling');
+  el('wc-msgs').innerHTML = wcHtml;
+
+  // WeChat Header "对方正在输入..."
+  const isTyping = (t >= 100.5 && t <= 104.2) || (t >= 105.5 && t <= 107.8);
+  el('wc-typing').textContent = isTyping ? ('对方正在输入' + '.'.repeat(1 + (Math.floor(t * 3) % 3))) : '';
+
+  // WeChat Input Typing & Pinyin IME
+  let wcIn = '';
+  if (t >= 96.2 && t < 99.5) {
+    wcIn = typeSlice("财务底稿？4月19日凌晨2点14分，废弃水厂停了47分钟，这算哪门子财务？", t, 96.2, 99.3);
+    if (t < 99.1) imeText = { py: "cai'wu", cands: ["1.财务", "2.财物", "3.采务"], x: 1410, y: 785 };
+  }
+  el('wc-input-text').innerHTML = wcIn ? `<span>${wcIn}</span><span class="caret" style="background:#22c55e;"></span>` : '';
+
+  // IME Box
+  const ime = el('ime-box');
+  if (imeText) {
+    ime.style.display = 'block';
+    ime.style.left = imeText.x + 'px';
+    ime.style.top = imeText.y + 'px';
+    el('ime-py').textContent = imeText.py;
+    el('ime-cands').innerHTML = imeText.cands.map((c, i) => `<span class="${i===0?'sel':''}">${c}</span>`).join('');
+  } else {
+    ime.style.display = 'none';
+  }
+
+  // 7. Camera Transform (Pan & Zoom + Subtle Shock Micro-Shake)
+  let [scale, fx, fy] = sampleKeys(CAM_KEYS, t);
+  let shakeX = 0, shakeY = 0;
+  if ((t >= 108.2 && t <= 109.2) || (t >= 149.2 && t <= 150.0) || (t >= 153.0 && t <= 154.0)) {
+    shakeX = Math.sin(t * 75) * 4.5;
+    shakeY = Math.cos(t * 62) * 3.5;
+  }
+  const tx = 960 - fx * scale + shakeX;
+  const ty = 540 - fy * scale + shakeY;
+  el('camera').style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${scale.toFixed(4)})`;
+
+  // 8. Cursor Position, Tremble, Click Ripple & Remote Takeover Mode
+  let [cx, cy] = sampleKeys(CUR_KEYS, t);
+  if (t >= 111.8 && t <= 116.2) {
+    // Visibly trembling hand on mouse after "终于帮我把密码解开了"
+    cx += Math.sin(t * 48) * 5.5;
+    cy += Math.cos(t * 53) * 4.2;
+  }
+  const curEl = el('cursor');
+  curEl.style.left = cx.toFixed(1) + 'px';
+  curEl.style.top = cy.toFixed(1) + 'px';
+  curEl.className = t >= 153.2 ? 'remote' : '';
+
+  // Click ripple
+  let ripOp = 0, ripSc = 0.4;
+  for (const ct of CLICK_TIMES) {
+    if (t >= ct && t <= ct + 0.28) {
+      const p = (t - ct) / 0.28;
+      ripOp = 1 - p;
+      ripSc = 0.4 + p * 1.4;
+      break;
+    }
+  }
+  const ring = el('cursor-ring');
+  ring.style.opacity = ripOp.toFixed(2);
+  ring.style.transform = `scale(${ripSc.toFixed(2)})`;
+  ring.style.borderColor = t >= 153.2 ? 'rgba(239,68,68,0.95)' : 'rgba(56,189,248,0.85)';
+
+  // 9. Dynamic Vignette & Crimson Takeover Pulse
+  el('vignette').style.opacity = lerp(0.22, 0.56, clamp(t / 155, 0, 1)).toFixed(2);
+  if (t >= 153.0 && t < 158.0) {
+    el('red-vignette').style.opacity = (0.35 + 0.35 * Math.abs(Math.sin(t * 6))).toFixed(2);
+  } else {
+    el('red-vignette').style.opacity = 0;
+  }
+}
+
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>

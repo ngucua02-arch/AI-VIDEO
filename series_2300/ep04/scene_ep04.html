@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>23:00 准时晚安 - EP04 十秒钟的漏洞</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #FFFFFF; }
+  #camera { position: absolute; inset: 0; width: 1080px; height: 1920px; transform-origin: 540px 960px; }
+
+  /* 1:1 iOS 18 Status Bar */
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 95;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; }
+  .dynamic-island {
+    width: 336px; height: 96px; border-radius: 52px; background: #000;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 26px;
+  }
+  .di-lens {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%);
+    border: 2px solid #16181d;
+  }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+
+  /* 1:1 iOS Top Notification Banner */
+  #ios-banner {
+    position: absolute; top: -280px; left: 32px; right: 32px; z-index: 165;
+    background: rgba(255, 255, 255, 0.99); border: 1.5px solid rgba(0,0,0,0.10);
+    border-radius: 42px; padding: 28px 34px;
+    box-shadow: 0 22px 58px rgba(0, 0, 0, 0.24);
+    display: flex; align-items: center; gap: 26px;
+  }
+  .bn-ico {
+    width: 96px; height: 96px; border-radius: 22px; background: #07C160; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 46px; flex-shrink: 0; font-weight: 700;
+  }
+  .bn-body { flex: 1; }
+  .bn-top { display: flex; justify-content: space-between; font-size: 36px; font-weight: 700; color: #111; }
+  .bn-msg { font-size: 37px; color: #374151; margin-top: 6px; }
+
+  .app-screen {
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
+    display: flex; flex-direction: column; will-change: transform;
+  }
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #FFFFFF;
+    border-bottom: 2px solid #EAEAEA; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 48px; font-weight: 600; color: #111; }
+
+  /* SCREEN 1: 1:1 iOS MESSAGES (12110 SMS) */
+  #app-sms { background: #FFFFFF; z-index: 15; }
+  .sms-body { flex: 1; padding: 42px 36px; display: flex; flex-direction: column; gap: 32px; }
+  .sms-ts { align-self: center; font-size: 32px; color: #8E8E93; }
+  .sms-bub {
+    max-width: 820px; padding: 26px 34px; border-radius: 36px; font-size: 42px; line-height: 1.48;
+  }
+  .sms-me { align-self: flex-end; background: #34C759; color: #FFFFFF; border-bottom-right-radius: 10px; }
+  .sms-other { align-self: flex-start; background: #E9E9EB; color: #000000; border-bottom-left-radius: 10px; opacity: 0; }
+  .lock-pill {
+    margin: 24px auto 0; padding: 18px 34px; border-radius: 999px;
+    background: #F0FDF4; border: 2px solid #86EFAC; color: #166534;
+    font-size: 34px; font-weight: 700; display: inline-flex; align-items: center; gap: 14px;
+  }
+
+  /* SCREEN 2: 1:1 LIGHT SMART PEEPHOLE APP (11.4 - 24.5s) */
+  #app-door { background: #F5F6F8; z-index: 25; transform: translateX(1080px); }
+  .door-cam-wrap {
+    margin: 32px 34px 24px; border-radius: 28px; overflow: hidden; background: #09090b;
+    border: 2px solid #E5E7EB; box-shadow: 0 14px 36px rgba(0,0,0,0.12);
+  }
+  .door-video { position: relative; width: 100%; height: 740px; overflow: hidden; }
+  #peep-img { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.06) saturate(0.82); }
+  .cam-hud-top {
+    position: absolute; top: 24px; left: 26px; right: 26px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .rec-pill {
+    padding: 8px 20px; border-radius: 999px; background: rgba(0,0,0,0.72); color: #fff;
+    font-size: 28px; font-weight: 700; font-family: Consolas, monospace;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .rec-dot { width: 14px; height: 14px; border-radius: 50%; background: #EF4444; }
+  .door-status-card {
+    margin: 0 34px; padding: 32px 36px; border-radius: 28px; background: #FFFFFF;
+    border: 1.5px solid #E5E7EB; display: flex; flex-direction: column; gap: 22px;
+  }
+  .ds-row { display: flex; justify-content: space-between; align-items: center; font-size: 36px; color: #374151; }
+  .ds-badge { padding: 8px 20px; border-radius: 999px; font-size: 30px; font-weight: 700; }
+
+  /* SCREEN 3: 1:1 LIGHT AI TIMELINE PARADOX (24.5 - 45.8s) */
+  #app-ai { background: #FAF9F6; z-index: 30; transform: translateX(1080px); }
+  .ai-body { flex: 1; padding: 32px 40px; display: flex; flex-direction: column; gap: 24px; }
+  .ai-card {
+    background: #FFFFFF; border: 2px solid #E5E7EB; border-radius: 32px;
+    padding: 32px 34px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  .badge-red { font-size: 28px; font-weight: 700; padding: 7px 18px; border-radius: 999px; background: #FEE2E2; color: #DC2626; }
+  .tl-table { display: flex; flex-direction: column; gap: 14px; }
+  .tl-row {
+    display: grid; grid-template-columns: 155px 1fr 170px; align-items: center;
+    background: #F9FAFB; border: 1.5px solid #E5E7EB; border-radius: 16px;
+    padding: 16px 20px; font-size: 32px; color: #1F2937; font-family: Consolas, "Microsoft YaHei", monospace;
+  }
+  .tl-gap { text-align: right; color: #DC2626; font-weight: 800; }
+  .ai-paradox {
+    padding: 24px 28px; border-radius: 20px; background: #FFFBEB; border: 2px solid #FCD34D;
+    font-size: 37px; line-height: 1.52; color: #78350F; font-weight: 600; opacity: 0;
+  }
+  .ai-alert {
+    background: #FEF2F2; border: 2.5px solid #FCA5A5; border-radius: 22px;
+    padding: 26px 30px; font-size: 40px; line-height: 1.48; color: #991B1B; font-weight: 800; opacity: 0;
+  }
+
+  /* SCREEN 4: 1:1 LIGHT WECHAT OFFICER ZHANG (45.8 - 57.6s) */
+  #app-police { background: #EDEDED; z-index: 35; transform: translateX(1080px); }
+  .wc-msgs { flex: 1; padding: 34px 34px; display: flex; flex-direction: column; gap: 32px; }
+  .wc-ts { align-self: center; font-size: 34px; color: #999; }
+  .wc-msg { display: flex; align-items: flex-start; gap: 26px; }
+  .pol-av {
+    width: 118px; height: 118px; border-radius: 16px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1E3A8A, #1D4ED8); color: #FFF;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 800;
+  }
+  .wc-bub {
+    padding: 28px 36px; border-radius: 16px; font-size: 45px; line-height: 1.45; max-width: 730px;
+    background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5;
+  }
+  .wc-bub.shock {
+    color: #991B1B; font-weight: 800; border: 2.5px solid #FCA5A5;
+    box-shadow: 0 8px 24px rgba(220,38,38,0.14);
+  }
+  .env-card {
+    background: #FFFDF7; border: 2.5px solid #D6D3D1; border-radius: 20px;
+    padding: 32px 34px; max-width: 730px; box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+  }
+  .env-title { font-size: 28px; color: #78716C; margin-bottom: 14px; }
+  .env-hand {
+    font-size: 46px; font-weight: 700; color: #1C1917; letter-spacing: 3px;
+    padding: 24px; background: #F5F5F4; border-radius: 14px; text-align: center;
+    border: 2px dashed #A8A29E;
+  }
+
+  #home-bar {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120;
+  }
+  #subtitle {
+    position: absolute; left: 56px; right: 56px; bottom: 110px; z-index: 140;
+    text-align: center; pointer-events: none; opacity: 0;
+  }
+  .sub-pill {
+    display: inline-block; padding: 14px 28px; border-radius: 18px;
+    background: rgba(15, 23, 42, 0.86); color: #FFFFFF; font-size: 38px; font-weight: 500; line-height: 1.4;
+  }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 130;
+    background: radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,0.52) 100%); opacity: 0;
+  }
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 80px; text-align: center; gap: 36px;
+  }
+  .end-line1 { font-size: 54px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 62px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.4; opacity: 0; }
+  .end-meta { font-size: 34px; color: #94A3B8; letter-spacing: 3px; margin-top: 56px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camera">
+    <!-- 1:1 iOS 18 Status Bar -->
+    <div id="ios-status">
+      <div class="ios-time" id="ios-time">14:31</div>
+      <div class="dynamic-island"><div class="di-lens"></div></div>
+      <div class="ios-right-icons">
+        <svg width="52" height="36" viewBox="0 0 26 18">
+          <rect x="1" y="11" width="4" height="6" rx="1.2" fill="#000"/>
+          <rect x="7" y="8" width="4" height="9" rx="1.2" fill="#000"/>
+          <rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="#000"/>
+          <rect x="19" y="1" width="4" height="16" rx="1.2" fill="#000"/>
+        </svg>
+        <svg width="46" height="36" viewBox="0 0 24 18">
+          <path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="#000"/>
+          <path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <svg width="74" height="38" viewBox="0 0 37 19">
+          <rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="#000" stroke-opacity="0.38" stroke-width="2"/>
+          <rect x="3.5" y="4" width="20" height="11" rx="2.5" fill="#000"/>
+          <path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="#000" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Top iOS Banner -->
+    <div id="ios-banner">
+      <div class="bn-ico" style="background:#1D4ED8;">警</div>
+      <div class="bn-body">
+        <div class="bn-top"><span>城东派出所 · 张警官</span><span style="color:#9CA3AF;font-weight:400;">现在</span></div>
+        <div class="bn-msg">锦安老街 14 巷 302 室已破门</div>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: 1:1 iOS MESSAGES 12110 (0 - 11.4s) -->
+    <div class="app-screen" id="app-sms">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#007AFF" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">12110 短信报警</div>
+        <div style="width:36px;"></div>
+      </div>
+      <div class="sms-body">
+        <div class="sms-ts">今天 14:31</div>
+        <div class="sms-bub sms-me">
+          紧急报警：锦绣花园3栋1204门外有可疑人员刷卡上楼！另疑似被困人员位于城东3号线锦安老街14巷，请求同时派警！
+        </div>
+        <div class="sms-bub sms-other" id="sms-reply">
+          【110指挥中心】已接警！辖区民警正赶往锦绣花园3栋（预计3分钟）及城东锦安老街14巷，请反锁房门保持安静。
+        </div>
+        <div class="lock-pill">🔒 防盗门机械反锁已确认</div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: 1:1 SMART PEEPHOLE APP (11.4 - 24.5s) -->
+    <div class="app-screen" id="app-door">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">1204 智能猫眼 · 实时</div>
+        <span style="font-size:30px;color:#16A34A;font-weight:700;">● 在线</span>
+      </div>
+      <div class="door-cam-wrap">
+        <div class="door-video">
+          <img id="peep-img" src="peephole.jpg" />
+          <div class="cam-hud-top">
+            <div class="rec-pill"><span class="rec-dot" id="rec-dot"></span><span>LIVE · 1080P</span></div>
+            <div class="rec-pill" id="cam-clock">2025-04-26 14:32:08</div>
+          </div>
+        </div>
+      </div>
+      <div class="door-status-card">
+        <div class="ds-row">
+          <span>防盗门锁状态</span>
+          <span class="ds-badge" style="background:#DCFCE7;color:#166534;">已反锁 🔒</span>
+        </div>
+        <div class="ds-row">
+          <span>门口人形侦测</span>
+          <span class="ds-badge" id="door-det" style="background:#FEE2E2;color:#DC2626;">⚠️ 门外异常逗留</span>
+        </div>
+        <div id="door-log" style="font-size:34px;color:#6B7280;padding-top:12px;border-top:2px solid #F3F4F6;">
+          14:32:05 · 电梯到达 12 层，检测到走廊脚步声
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: 1:1 LIGHT AI TIMELINE PARADOX (24.5 - 45.8s) -->
+    <div class="app-screen" id="app-ai">
+      <div class="ios-nav" style="background:#FAF9F6;">
+        <svg width="52" height="42" viewBox="0 0 28 22"><path d="M2 4h24M2 11h18M2 18h24" stroke="#1F2937" stroke-width="2.8" stroke-linecap="round"/></svg>
+        <div class="nav-title">AI 助手 · 深度推理</div>
+        <div style="width:52px;"></div>
+      </div>
+      <div class="ai-body">
+        <div class="ai-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:38px;font-weight:700;color:#111;">时间轴交叉比对 · 致命矛盾</span>
+            <span class="badge-red">误差仅 10 秒</span>
+          </div>
+          <div class="tl-table">
+            <div class="tl-row"><span>4月19日</span><span>iPad切歌 22:59:50 → 晚安 23:00:02</span><span class="tl-gap">+12 秒</span></div>
+            <div class="tl-row"><span>4月20日</span><span>iPad切歌 22:59:51 → 晚安 23:00:01</span><span class="tl-gap">+10 秒</span></div>
+            <div class="tl-row"><span>4月21日</span><span>iPad切歌 22:59:52 → 晚安 23:00:02</span><span class="tl-gap">+10 秒</span></div>
+            <div class="tl-row"><span>昨天</span><span>相册黑照 22:58:40 → 晚安 23:00:01</span><span class="tl-gap">精准衔接</span></div>
+          </div>
+          <div class="ai-paradox" id="ai-paradox">
+            如果 23:00 定时脚本是绑匪设的，为什么每次她用 iPad 切完求救歌，恰好 <strong>10 秒后</strong>，手机就准时发出晚安？
+          </div>
+          <div class="ai-alert" id="ai-alert">
+            ⚠️ 推演反转：设下 23:00 定时脚本的人，可能不是绑匪——而是念念自己。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: 1:1 LIGHT WECHAT OFFICER ZHANG (45.8 - 57.6s) -->
+    <div class="app-screen" id="app-police">
+      <div class="ios-nav" style="background:#EDEDED;border-bottom-color:#DFDFDF;">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">城东派出所 · 张警官</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs" id="pol-msgs"></div>
+    </div>
+
+    <div id="home-bar"></div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">屋里根本没人。</div>
+    <div class="end-line2" id="el2">那这七天，究竟是谁<br/>在导演这一切？</div>
+    <div class="end-meta" id="el3">《23:00 准时晚安》· 第 4 集 完<br/>关注追更第 5 集大结局 · 评论区留下你的推理</div>
+  </div>
+</div>
+
+<script>
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+const el = id => document.getElementById(id);
+
+const SUBS = [
+  [0.6, 5.8, "我立刻反锁防盗门报警，同时把城东老街的地址发给了警方。"],
+  [12.4, 18.0, "猫眼画面里，他就在 1204 门外一动不动。"],
+  [19.8, 24.0, "楼下警笛声一响，门外的人立刻跑进了消防通道。"]
+];
+
+function buildPoliceMsgs(t) {
+  let h = `<div class="wc-ts">14:46</div>`;
+  const row = (html) => `<div class="wc-msg"><div class="pol-av"><span>警</span></div>${html}</div>`;
+  h += row(`<div class="wc-bub">顾先生，我们刚破门进了锦安老街 14 巷 302 室。</div>`);
+  if (t >= 49.8) {
+    h += row(`<div class="wc-bub shock">屋里根本没人。</div>`);
+  }
+  if (t >= 52.8) {
+    h += row(`<div class="wc-bub shock">桌上只有一台一直插着充电器的旧 iPad，和一个写着你名字的信封。</div>`);
+  }
+  if (t >= 55.0) {
+    h += row(`<div class="env-card">
+      <div class="env-title">📷 现场证物拍摄 · 302室桌面</div>
+      <div class="env-hand">顾言亲启 · 别相信任何人</div>
+    </div>`);
+  }
+  return h;
+}
+
+function renderAt(t) {
+  el('ios-time').textContent = t < 11.4 ? "14:31" : (t < 24.5 ? "14:32" : (t < 44.5 ? "14:36" : "14:46"));
+
+  // Transitions: 0-11.4 SMS | 11.4-24.5 Peephole | 24.5-45.8 AI | 45.8-57.6 Police
+  const slideIn = (s) => t < s ? 1080 : (t < s + 0.5 ? lerp(1080, 0, easeInOut((t - s)/0.5)) : 0);
+  el('app-door').style.transform   = `translateX(${slideIn(11.2).toFixed(1)}px)`;
+  el('app-ai').style.transform     = `translateX(${slideIn(24.3).toFixed(1)}px)`;
+  el('app-police').style.transform = `translateX(${slideIn(45.6).toFixed(1)}px)`;
+
+  // SMS reply
+  el('sms-reply').style.opacity = clamp((t - 7.7)/0.35, 0, 1);
+
+  // Peephole live feed details
+  if (t >= 11.2 && t < 25.0) {
+    el('rec-dot').style.opacity = (Math.floor(t * 2) % 2 === 0) ? '1' : '0.2';
+    const sec = Math.min(28, 8 + Math.floor(t - 11.2));
+    el('cam-clock').textContent = `2025-04-26 14:32:${String(sec).padStart(2, '0')}`;
+    if (t >= 21.2) {
+      el('peep-img').style.filter = 'brightness(0.45) blur(4px)';
+      el('door-det').textContent = '目标已离开 · 消防通道方向';
+      el('door-det').style.background = '#FEF3C7';
+      el('door-det').style.color = '#92400E';
+      el('door-log').textContent = '14:32:19 · 检测到楼下警笛声，门口人员迅速转身逃离';
+    } else {
+      el('peep-img').style.filter = 'contrast(1.06) saturate(0.82)';
+      el('door-det').textContent = '⚠️ 门外异常逗留';
+      el('door-det').style.background = '#FEE2E2';
+      el('door-det').style.color = '#DC2626';
+      el('door-log').textContent = '14:32:05 · 电梯到达 12 层，检测到走廊脚步声';
+    }
+  }
+
+  // AI Timeline Paradox
+  if (t >= 24.3 && t < 46.5) {
+    el('ai-paradox').style.opacity = clamp((t - 35.1)/0.45, 0, 1);
+    el('ai-alert').style.opacity = clamp((t - 39.5)/0.45, 0, 1);
+  }
+
+  // Top iOS Banner at 44.8s
+  let bnY = -280;
+  if (t >= 44.7 && t < 46.0) {
+    bnY = t < 45.05 ? lerp(-280, 165, easeOut((t - 44.7)/0.35)) : 165;
+  }
+  el('ios-banner').style.top = bnY.toFixed(1) + 'px';
+
+  // Police WeChat messages
+  if (t >= 45.5) {
+    el('pol-msgs').innerHTML = buildPoliceMsgs(t);
+  }
+
+  el('vignette').style.opacity = t >= 39.5 ? clamp((t - 39.5)/12.0, 0, 0.54).toFixed(2) : '0';
+
+  let activeSub = "";
+  for (const [s, e, txt] of SUBS) { if (t >= s && t <= e) { activeSub = txt; break; } }
+  el('sub-text').textContent = activeSub;
+  el('subtitle').style.opacity = activeSub ? '1' : '0';
+
+  // Hard Cut to Black at 58.3s
+  if (t >= 58.3) {
+    el('blackout').style.opacity = '1';
+    el('el1').style.opacity = clamp((t - 58.6)/0.6, 0, 1);
+    el('el2').style.opacity = clamp((t - 59.4)/0.7, 0, 1);
+    el('el3').style.opacity = clamp((t - 60.4)/0.7, 0, 1);
+  } else {
+    el('blackout').style.opacity = '0';
+  }
+}
+
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>

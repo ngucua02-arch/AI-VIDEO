@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>23:00 准时晚安 - EP02 曝光 +400%</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #FAF9F6; }
+  #camera { position: absolute; inset: 0; width: 1080px; height: 1920px; transform-origin: 540px 960px; will-change: transform; }
+
+  /* 1:1 iOS 18 Status Bar */
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 90;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; }
+  .dynamic-island {
+    width: 336px; height: 96px; border-radius: 52px; background: #000;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 26px;
+  }
+  .di-lens {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%);
+    border: 2px solid #16181d;
+  }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+
+  /* 1:1 iOS Top Glassmorphic Notification Banner */
+  #ios-banner {
+    position: absolute; top: -260px; left: 32px; right: 32px; z-index: 160;
+    background: rgba(255, 255, 255, 0.99); border: 1.5px solid rgba(0,0,0,0.10);
+    border-radius: 42px; padding: 28px 34px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.24);
+    display: flex; align-items: center; gap: 26px;
+  }
+  .bn-ico {
+    width: 96px; height: 96px; border-radius: 22px; background: #07C160; color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 50px; flex-shrink: 0;
+  }
+  .bn-body { flex: 1; }
+  .bn-top { display: flex; justify-content: space-between; font-size: 36px; font-weight: 700; color: #111; }
+  .bn-msg { font-size: 38px; color: #374151; margin-top: 6px; }
+
+  .app-screen {
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
+    display: flex; flex-direction: column; will-change: transform;
+  }
+
+  /* Common iOS Top Nav */
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #FFFFFF;
+    border-bottom: 2px solid #EAEAEA; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 48px; font-weight: 600; color: #111; }
+
+  /* SCREEN 1: AI ASSISTANT (Multi-stage) */
+  #app-ai { background: #FAF9F6; z-index: 20; }
+  .ai-body { flex: 1; padding: 34px 40px; display: flex; flex-direction: column; gap: 28px; overflow: hidden; }
+  .ai-card {
+    background: #FFFFFF; border: 2px solid #E5E7EB; border-radius: 32px;
+    padding: 32px 34px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    display: flex; flex-direction: column; gap: 24px;
+  }
+  .ai-alert {
+    background: #FEF2F2; border: 2.5px solid #FCA5A5; border-radius: 22px;
+    padding: 24px 28px; font-size: 39px; line-height: 1.48; color: #991B1B; font-weight: 700;
+  }
+  .badge-red { font-size: 28px; font-weight: 700; padding: 7px 18px; border-radius: 999px; background: #FEE2E2; color: #DC2626; }
+
+  /* Exposure Photo Stage inside AI */
+  .photo-stage {
+    position: relative; width: 100%; height: 760px; border-radius: 24px; overflow: hidden; background: #050505;
+  }
+  #boost-img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 82%; filter: brightness(0.03) contrast(1.4);
+  }
+  .exp-hud {
+    position: absolute; top: 24px; left: 24px; right: 24px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .exp-pill {
+    padding: 10px 22px; border-radius: 999px; background: rgba(0,0,0,0.72); color: #FACC15;
+    font-size: 32px; font-weight: 700; font-family: Consolas, monospace;
+  }
+  #ocr-box {
+    position: absolute; right: 90px; bottom: 110px; width: 320px; height: 220px;
+    border: 5px solid #EF4444; border-radius: 14px; opacity: 0;
+    box-shadow: 0 0 28px rgba(239,68,68,0.75);
+  }
+  .ocr-tag {
+    position: absolute; left: 28px; right: 28px; bottom: 24px;
+    background: rgba(127, 29, 29, 0.94); border: 2px solid #F87171; border-radius: 18px;
+    padding: 18px 24px; color: #FFFFFF; font-size: 36px; font-weight: 700; opacity: 0;
+  }
+
+  /* SCREEN 2: 1:1 LIGHT iOS SHARED PHOTO ALBUM */
+  #app-photos { background: #FFFFFF; z-index: 25; transform: translateX(1080px); }
+  .ph-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 14px 6px;
+  }
+  .ph-tile {
+    position: relative; aspect-ratio: 1; overflow: hidden; background: #E5E7EB;
+  }
+  .ph-tile img { width: 100%; height: 100%; object-fit: cover; }
+  .ph-tile.black-clue { background: #070709; }
+  .ph-ts {
+    position: absolute; bottom: 12px; left: 12px; padding: 4px 12px; border-radius: 8px;
+    background: rgba(0,0,0,0.65); color: #fff; font-size: 26px; font-weight: 600;
+  }
+  .ph-ring {
+    position: absolute; inset: 0; border: 8px solid #EF4444; opacity: 0;
+  }
+
+  /* SCREEN 3: 1:1 LIGHT WECHAT (3" Voice + 转文字) */
+  #app-wechat { background: #EDEDED; z-index: 30; transform: translateX(1080px); }
+  .wc-msgs { flex: 1; padding: 34px 34px; display: flex; flex-direction: column; gap: 34px; }
+  .wc-ts { align-self: center; font-size: 34px; color: #999; }
+  .wc-msg { display: flex; align-items: flex-start; gap: 26px; }
+  .wc-msg.me { flex-direction: row-reverse; }
+  .wc-av { width: 118px; height: 118px; border-radius: 16px; object-fit: cover; flex-shrink: 0; }
+  .wc-bub {
+    padding: 28px 36px; border-radius: 16px; font-size: 46px; line-height: 1.42; max-width: 720px; position: relative;
+  }
+  .wc-msg.her .wc-bub { background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5; }
+  .wc-msg.me .wc-bub { background: #95EC69; color: #111; }
+  .wc-voice-bub {
+    width: 310px; padding: 26px 34px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E5E5E5;
+    display: flex; align-items: center; gap: 24px; font-size: 42px; color: #111; font-weight: 500;
+  }
+  .wc-stt {
+    margin-top: 14px; padding: 24px 32px; border-radius: 16px; background: #FFFFFF;
+    border: 1px solid #E5E5E5; font-size: 44px; line-height: 1.48; color: #191919; max-width: 700px;
+  }
+  .wc-stt-foot { font-size: 26px; color: #9CA3AF; margin-top: 10px; }
+
+  /* SCREEN 4: 1:1 iOS PHONE KEYPAD */
+  #app-phone { background: #FFFFFF; z-index: 35; transform: translateX(1080px); }
+  .dial-num {
+    height: 360px; padding-top: 190px; display: flex; align-items: center; justify-content: center;
+    font-size: 112px; font-weight: 400; color: #111; letter-spacing: 10px; font-variant-numeric: tabular-nums;
+  }
+  .dial-grid {
+    display: grid; grid-template-columns: repeat(3, 210px); gap: 42px 72px;
+    justify-content: center; margin-top: 30px;
+  }
+  .dkey {
+    width: 210px; height: 210px; border-radius: 50%; background: #E5E5EA;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #000;
+  }
+  .dkey.active { background: #AEAEB2; transform: scale(0.95); }
+  .dkey-n { font-size: 86px; font-weight: 400; line-height: 1; }
+  .dkey-l { font-size: 24px; font-weight: 700; letter-spacing: 4px; color: #3A3A3C; margin-top: 4px; }
+  .call-btn {
+    width: 210px; height: 210px; border-radius: 50%; background: #34C759;
+    margin: 56px auto 0; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* SCREEN 5: 1:1 LIGHT WECHAT LIVE LOCATION MAP */
+  #app-map { background: #F2F4F7; z-index: 40; transform: translateX(1080px); }
+  .map-stage { position: relative; flex: 1; overflow: hidden; background: #ECEFF4; }
+  .map-bottom-card {
+    height: 350px; background: #FFFFFF; border-top: 2px solid #E5E7EB;
+    padding: 36px 44px; display: flex; flex-direction: column; gap: 18px;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.06);
+  }
+
+  #home-bar {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120;
+  }
+  #subtitle {
+    position: absolute; left: 56px; right: 56px; bottom: 110px; z-index: 140;
+    text-align: center; pointer-events: none; opacity: 0;
+  }
+  .sub-pill {
+    display: inline-block; padding: 14px 28px; border-radius: 18px;
+    background: rgba(15, 23, 42, 0.86); color: #FFFFFF; font-size: 38px; font-weight: 500; line-height: 1.4;
+  }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 130;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.48) 100%); opacity: 0;
+  }
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 80px; text-align: center; gap: 36px;
+  }
+  .end-line1 { font-size: 52px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 64px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.4; opacity: 0; }
+  .end-meta { font-size: 34px; color: #94A3B8; letter-spacing: 3px; margin-top: 56px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camera">
+    <!-- 1:1 iOS 18 Status Bar -->
+    <div id="ios-status">
+      <div class="ios-time" id="ios-time">14:25</div>
+      <div class="dynamic-island"><div class="di-lens"></div></div>
+      <div class="ios-right-icons">
+        <svg width="52" height="36" viewBox="0 0 26 18">
+          <rect x="1" y="11" width="4" height="6" rx="1.2" fill="#000"/>
+          <rect x="7" y="8" width="4" height="9" rx="1.2" fill="#000"/>
+          <rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="#000"/>
+          <rect x="19" y="1" width="4" height="16" rx="1.2" fill="#000"/>
+        </svg>
+        <svg width="46" height="36" viewBox="0 0 24 18">
+          <path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="#000"/>
+          <path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <svg width="74" height="38" viewBox="0 0 37 19">
+          <rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="#000" stroke-opacity="0.38" stroke-width="2"/>
+          <rect x="3.5" y="4" width="21" height="11" rx="2.5" fill="#000"/>
+          <path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="#000" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 1:1 iOS Top Notification Banner -->
+    <div id="ios-banner">
+      <div class="bn-ico">💬</div>
+      <div class="bn-body">
+        <div class="bn-top"><span id="bn-title">念念</span><span style="color:#9CA3AF;font-weight:400;">现在</span></div>
+        <div class="bn-msg" id="bn-msg">[语音] 3"</div>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: AI ASSISTANT (Phase A: Recap -> Phase B: +400% Exposure -> Phase C: Spectrogram) -->
+    <div class="app-screen" id="app-ai">
+      <div class="ios-nav" style="background:#FAF9F6;">
+        <svg width="52" height="42" viewBox="0 0 28 22"><path d="M2 4h24M2 11h18M2 18h24" stroke="#1F2937" stroke-width="2.8" stroke-linecap="round"/></svg>
+        <div class="nav-title">AI 助手 · 深度推理</div>
+        <div style="width:52px;"></div>
+      </div>
+
+      <!-- Phase A (0 - 5.4s): Seamless pickup from EP01 -->
+      <div class="ai-body" id="ai-pA">
+        <div class="ai-card" style="border-color:#FCA5A5;">
+          <div style="font-size:48px;font-weight:800;color:#DC2626;letter-spacing:10px;text-align:center;background:#FEF2F2;padding:24px;border-radius:20px;">
+            快 救 我 · 他 在 看
+          </div>
+          <div style="font-size:40px;line-height:1.58;color:#1F2937;">
+            手机在别人手里，但她的旧 <strong>iPad 还连着网</strong>！<br/><br/>
+            她冒险切歌求救，说明她手里只有这台 iPad。<br/>
+            <span style="color:#DC2626;font-weight:700;">→ 立刻打开「iCloud 共享相册」，看她有没有偷偷传照片！</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase B (9.6 - 22.6s): +400% Exposure Boost -->
+      <div class="ai-body" id="ai-pB" style="display:none;">
+        <div class="ai-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:38px;font-weight:700;color:#111;">暗部提亮与特征增强</span>
+            <span class="badge-red" id="exp-badge">曝光 +0%</span>
+          </div>
+          <div class="photo-stage">
+            <img id="boost-img" src="clue_room.jpg" />
+            <div class="exp-hud">
+              <div class="exp-pill" id="exp-pill">ISO 12800 · EXP +0%</div>
+              <div class="exp-pill" style="color:#E5E7EB;">昨天 22:58</div>
+            </div>
+            <div id="ocr-box"></div>
+            <div class="ocr-tag" id="ocr-tag">📍 快递单残码识别：城东 3 号线 · 锦安老街 14 巷</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase C (35.2 - 50.4s): Acoustic Spectrogram Analysis -->
+      <div class="ai-body" id="ai-pC" style="display:none;">
+        <div class="ai-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:38px;font-weight:700;color:#111;">7" 语音声学频谱拆解</span>
+            <span class="badge-red">检测到翻录异常</span>
+          </div>
+          <!-- Spectrogram SVG -->
+          <div style="background:#0F172A;border-radius:24px;padding:28px 24px;">
+            <svg width="880" height="240" viewBox="0 0 880 240" id="spec-svg"></svg>
+            <div style="display:flex;justify-content:space-between;font-family:Consolas,monospace;font-size:26px;color:#94A3B8;margin-top:12px;">
+              <span>00:00.0</span><span>00:01.5</span><span style="color:#F87171;font-weight:700;">00:02.8 ▲ 异常按键音</span><span>00:03.2</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:18px;font-size:36px;line-height:1.5;color:#1F2937;">
+            <div id="spec-f1" style="opacity:0;padding:18px 22px;background:#F9FAFB;border-radius:16px;border-left:8px solid #EF4444;">
+              <strong>异常 1 · 语尾 0.4 秒「滴」声：</strong>疑似对准扬声器二次翻录旧录音拼接。
+            </div>
+            <div id="spec-f2" style="opacity:0;padding:18px 22px;background:#F9FAFB;border-radius:16px;border-left:8px solid #EF4444;">
+              <strong>异常 2 · 底噪分离：</strong>50Hz 工业配电箱嗡鸣 + <strong>3 号线地铁过轨震动（间隔 4 分 10 秒）</strong>。
+            </div>
+          </div>
+          <div class="ai-alert" id="spec-alert" style="opacity:0;">
+            ⚠️ 实锤：不是自愿发的消息！位置与快递单 100% 吻合——城东锦安老街！
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: 1:1 LIGHT iOS SHARED PHOTO ALBUM (5.4 - 9.6s) -->
+    <div class="app-screen" id="app-photos">
+      <div class="ios-nav">
+        <div style="display:flex;align-items:center;gap:10px;color:#007AFF;font-size:42px;">
+          <svg width="32" height="52" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#007AFF" stroke-width="3.2" stroke-linecap="round"/></svg>
+          <span>共享相册</span>
+        </div>
+        <div class="nav-title">我们的相册</div>
+        <div style="color:#007AFF;font-size:40px;">选择</div>
+      </div>
+      <div style="padding:26px 34px 12px;font-size:32px;color:#6B7280;">顾言、念念 · 共 6 张</div>
+      <div class="ph-grid">
+        <div class="ph-tile"><img src="avatar_girl.jpg" /><div class="ph-ts">3月14日</div></div>
+        <div class="ph-tile"><img src="avatar_boy.jpg" /><div class="ph-ts">3月28日</div></div>
+        <div class="ph-tile" style="background:linear-gradient(135deg,#fde68a,#f59e0b);"><div class="ph-ts">4月05日</div></div>
+        <div class="ph-tile" style="background:linear-gradient(135deg,#bae6fd,#38bdf8);"><div class="ph-ts">4月11日</div></div>
+        <div class="ph-tile" style="background:linear-gradient(135deg,#fecdd3,#fb7185);"><div class="ph-ts">4月17日</div></div>
+        <div class="ph-tile black-clue">
+          <div class="ph-ts" style="background:#DC2626;">昨天 22:58</div>
+          <div class="ph-ring" id="ph-ring"></div>
+        </div>
+      </div>
+      <div style="margin:36px 34px;padding:28px 32px;background:#F3F4F6;border-radius:24px;font-size:36px;color:#374151;line-height:1.5;">
+        最后一张上传于 <strong>昨天 22:58</strong>（比 23:00 晚安早 2 分钟），画面几乎全黑，像是匆忙中对着暗处盲拍的……
+      </div>
+    </div>
+
+    <!-- SCREEN 3: 1:1 LIGHT WECHAT VOICE + 转文字 (22.6 - 35.2s) -->
+    <div class="app-screen" id="app-wechat">
+      <div class="ios-nav" style="background:#EDEDED;border-bottom-color:#DFDFDF;">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">念念</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs">
+        <div class="wc-ts">14:22</div>
+        <div class="wc-msg me"><img class="wc-av" src="avatar_boy.jpg" /><div class="wc-bub">对了，咱俩养的那只橘猫送去寄养了吗？</div></div>
+        <div class="wc-msg her"><img class="wc-av" src="avatar_girl.jpg" /><div class="wc-bub">嗯嗯，寄养在朋友家了，别担心。</div></div>
+        <div class="wc-ts">14:26</div>
+        <div class="wc-msg her">
+          <img class="wc-av" src="avatar_girl.jpg" />
+          <div>
+            <div class="wc-voice-bub">
+              <svg width="52" height="52" viewBox="0 0 28 28" id="voice-svg">
+                <path d="M8 11a4 4 0 0 1 0 6" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M13 7.5a9 9 0 0 1 0 13" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" id="vw2"/>
+                <path d="M18 4a14 14 0 0 1 0 20" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round" id="vw3"/>
+              </svg>
+              <span>7"</span>
+              <span id="voice-dot" style="width:16px;height:16px;border-radius:50%;background:#EF4444;margin-left:auto;"></span>
+            </div>
+            <div class="wc-stt" id="wc-stt" style="opacity:0;">
+              <div id="wc-stt-txt"></div>
+              <div class="wc-stt-foot">语音转文字 · 已转换</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: 1:1 iOS PHONE KEYPAD (50.4 - 54.4s) -->
+    <div class="app-screen" id="app-phone">
+      <div class="dial-num" id="dial-num"></div>
+      <div class="dial-grid">
+        <div class="dkey" id="dk-1"><div class="dkey-n">1</div><div class="dkey-l">&nbsp;</div></div>
+        <div class="dkey"><div class="dkey-n">2</div><div class="dkey-l">ABC</div></div>
+        <div class="dkey"><div class="dkey-n">3</div><div class="dkey-l">DEF</div></div>
+        <div class="dkey"><div class="dkey-n">4</div><div class="dkey-l">GHI</div></div>
+        <div class="dkey"><div class="dkey-n">5</div><div class="dkey-l">JKL</div></div>
+        <div class="dkey"><div class="dkey-n">6</div><div class="dkey-l">MNO</div></div>
+        <div class="dkey"><div class="dkey-n">7</div><div class="dkey-l">PQRS</div></div>
+        <div class="dkey"><div class="dkey-n">8</div><div class="dkey-l">TUV</div></div>
+        <div class="dkey"><div class="dkey-n">9</div><div class="dkey-l">WXYZ</div></div>
+        <div class="dkey"><div class="dkey-n">*</div></div>
+        <div class="dkey" id="dk-0"><div class="dkey-n">0</div><div class="dkey-l">+</div></div>
+        <div class="dkey"><div class="dkey-n">#</div></div>
+      </div>
+      <div class="call-btn">
+        <svg width="92" height="92" viewBox="0 0 24 24" fill="#fff">
+          <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- SCREEN 5: 1:1 LIGHT LIVE LOCATION MAP (54.4 - 57.8s) -->
+    <div class="app-screen" id="app-map">
+      <div class="ios-nav">
+        <span style="font-size:40px;color:#111;">关闭</span>
+        <div class="nav-title">实时位置共享</div>
+        <span style="font-size:32px;color:#DC2626;font-weight:700;">● 2人共享中</span>
+      </div>
+      <div class="map-stage">
+        <svg width="1080" height="1296" viewBox="0 0 1080 1296">
+          <!-- Light Apple/Gaode Map Roads & Blocks -->
+          <rect width="1080" height="1296" fill="#EDF1F5"/>
+          <rect x="80" y="160" width="380" height="290" rx="18" fill="#E2E8F0"/>
+          <rect x="560" y="160" width="420" height="290" rx="18" fill="#DCECE2"/>
+          <rect x="80" y="570" width="460" height="330" rx="18" fill="#E2E8F0"/>
+          <rect x="640" y="570" width="340" height="330" rx="18" fill="#E2E8F0"/>
+          <!-- Main Streets -->
+          <line x1="0" y1="510" x2="1080" y2="510" stroke="#FFFFFF" stroke-width="58"/>
+          <line x1="510" y1="0" x2="510" y2="1296" stroke="#FFFFFF" stroke-width="46"/>
+          <line x1="0" y1="960" x2="1080" y2="960" stroke="#FFFFFF" stroke-width="72"/>
+          <text x="140" y="522" fill="#64748B" font-size="30" font-weight="600">锦绣花园内部通道</text>
+          <text x="200" y="974" fill="#475569" font-size="34" font-weight="700">锦绣南路</text>
+          <text x="175" y="315" fill="#475569" font-size="34" font-weight="700">锦绣花园 3 栋</text>
+          <!-- Distance Dashed Line -->
+          <line x1="360" y1="360" x2="510" y2="660" stroke="#EF4444" stroke-width="6" stroke-dasharray="14 10"/>
+          <!-- My Blue Dot -->
+          <circle cx="360" cy="360" r="46" fill="rgba(59,130,246,0.22)"/>
+          <circle cx="360" cy="360" r="20" fill="#2563EB" stroke="#FFFFFF" stroke-width="6"/>
+          <!-- Her Phone Red Pulse RIGHT DOWNSTAIRS! -->
+          <circle id="loc-pulse" cx="510" cy="660" r="78" fill="rgba(239,68,68,0.28)"/>
+          <circle cx="510" cy="660" r="30" fill="#DC2626" stroke="#FFFFFF" stroke-width="6"/>
+        </svg>
+        <!-- Labels -->
+        <div style="position:absolute;left:210px;top:255px;background:#2563EB;color:#fff;padding:10px 22px;border-radius:14px;font-size:32px;font-weight:700;box-shadow:0 6px 18px rgba(37,99,235,0.35);">
+          我的位置 · 3栋 1204
+        </div>
+        <div style="position:absolute;left:310px;top:715px;background:#DC2626;color:#fff;padding:16px 26px;border-radius:18px;font-size:36px;font-weight:800;box-shadow:0 12px 30px rgba(220,38,38,0.45);display:flex;align-items:center;gap:16px;">
+          <img src="avatar_girl.jpg" style="width:62px;height:62px;border-radius:50%;border:3px solid #fff;object-fit:cover;" />
+          <div>
+            <div>念念的手机</div>
+            <div style="font-size:28px;color:#FEE2E2;">距离你 42 米 · 单元楼下</div>
+          </div>
+        </div>
+      </div>
+      <div class="map-bottom-card">
+        <div style="font-size:44px;font-weight:800;color:#DC2626;">⚠️ 实时定位误差 ±3 米</div>
+        <div style="font-size:36px;color:#374151;line-height:1.5;">对方当前位于 <strong>锦绣花园 3 栋单元门外</strong>，定位持续更新中……</div>
+      </div>
+    </div>
+
+    <div id="home-bar"></div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">她被困在 15 公里外的城东。</div>
+    <div class="end-line2" id="el2">那现在站在我家楼下的，<br/>是谁？</div>
+    <div class="end-meta" id="el3">《23:00 准时晚安》· 第 2 集 完<br/>关注追更第 3 集 · 评论区留下你的推理</div>
+  </div>
+</div>
+
+<script>
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+function typeSlice(str, t, s, e) {
+  if (t <= s) return "";
+  if (t >= e) return str;
+  return str.slice(0, Math.floor(clamp((t - s) / (e - s), 0, 1) * str.length));
+}
+const el = id => document.getElementById(id);
+
+const SUBS = [
+  [5.8, 9.2, "昨天 22:58，共享相册里多了一张全黑的照片。"],
+  [31.8, 34.8, "声音一模一样……难道真的是我多心了？"],
+  [46.5, 50.2, "她在被迫录音！我必须马上报警。"]
+];
+
+function renderSpectrogram(t) {
+  let svg = '';
+  const playX = clamp((t - 36.8) / 8.5, 0, 1) * 880;
+  for (let i = 0; i < 64; i++) {
+    const x = i * 13.8;
+    const isBeep = (i >= 54 && i <= 56);
+    const baseH = isBeep ? 195 : (26 + Math.abs(Math.sin(i * 0.7 + 1.2) * Math.cos(i * 0.35)) * 120);
+    const col = isBeep ? '#EF4444' : (x <= playX ? '#38BDF8' : '#334155');
+    svg += `<rect x="${x.toFixed(1)}" y="${(220 - baseH).toFixed(1)}" width="8" height="${baseH.toFixed(1)}" rx="4" fill="${col}"/>`;
+  }
+  svg += `<line x1="${playX.toFixed(1)}" y1="0" x2="${playX.toFixed(1)}" y2="230" stroke="#FACC15" stroke-width="3"/>`;
+  el('spec-svg').innerHTML = svg;
+}
+
+function renderAt(t) {
+  el('ios-time').textContent = t < 21.6 ? "14:25" : (t < 50.0 ? "14:26" : "14:28");
+
+  // Screen slides
+  // 0-5.4: AI(pA) | 5.4-9.6: Photos | 9.6-22.6: AI(pB) | 22.6-35.2: WeChat | 35.2-50.4: AI(pC) | 50.4-54.4: Phone | 54.4-57.8: Map
+  const slideX = (s, e) => {
+    if (t < s) return 1080;
+    if (t < s + 0.5) return lerp(1080, 0, easeInOut((t - s) / 0.5));
+    if (t < e) return 0;
+    if (t < e + 0.5) return lerp(0, 1080, easeInOut((t - e) / 0.5));
+    return 1080;
+  };
+  el('app-photos').style.transform = `translateX(${slideX(5.2, 9.4).toFixed(1)}px)`;
+  el('app-wechat').style.transform = `translateX(${slideX(22.4, 35.0).toFixed(1)}px)`;
+  el('app-phone').style.transform  = `translateX(${slideX(50.2, 54.3).toFixed(1)}px)`;
+  el('app-map').style.transform    = `translateX(${(t < 54.2 ? 1080 : (t < 54.7 ? lerp(1080, 0, easeInOut((t - 54.2)/0.5)) : 0)).toFixed(1)}px)`;
+
+  // AI Sub-phases
+  el('ai-pA').style.display = t < 9.5 ? 'flex' : 'none';
+  el('ai-pB').style.display = (t >= 9.5 && t < 35.0) ? 'flex' : 'none';
+  el('ai-pC').style.display = t >= 35.0 ? 'flex' : 'none';
+
+  // Photos red ring highlight on pitch-black 22:58 tile
+  el('ph-ring').style.opacity = t >= 8.2 ? '1' : '0';
+
+  // +400% Exposure Boost Animation (11.2 - 15.6s)
+  if (t >= 9.5 && t < 35.0) {
+    const ep = clamp((t - 11.2) / 4.4, 0, 1);
+    const pct = Math.round(ep * 400);
+    const br = lerp(0.03, 1.06, easeOut(ep));
+    el('boost-img').style.filter = `brightness(${br.toFixed(2)}) contrast(${lerp(1.4, 1.12, ep).toFixed(2)})`;
+    el('exp-badge').textContent = `曝光 +${pct}%`;
+    el('exp-pill').textContent = `ISO 12800 · EXP +${pct}%`;
+    el('ocr-box').style.opacity = clamp((t - 16.0) / 0.35, 0, 1);
+    el('ocr-tag').style.opacity = clamp((t - 16.4) / 0.4, 0, 1);
+  }
+
+  // Top iOS Notification Banners (21.6-22.7s & 53.6-54.5s)
+  let bnY = -260;
+  if (t >= 21.5 && t < 22.8) {
+    el('bn-title').textContent = '念念';
+    el('bn-msg').textContent = '[语音] 7"';
+    bnY = t < 21.9 ? lerp(-260, 165, easeOut((t - 21.5)/0.4)) : 165;
+  } else if (t >= 53.5 && t < 54.6) {
+    el('bn-title').textContent = '念念';
+    el('bn-msg').textContent = '我发起了位置共享';
+    bnY = t < 53.85 ? lerp(-260, 165, easeOut((t - 53.5)/0.35)) : 165;
+  }
+  el('ios-banner').style.top = bnY.toFixed(1) + 'px';
+
+  // WeChat 7" Voice Animation & Native 转文字 (Synced to User's Real Voice!)
+  if (t >= 22.4 && t < 35.5) {
+    const playing = t >= 24.5 && t <= 31.8;
+    el('voice-dot').style.display = t >= 24.5 ? 'none' : 'block';
+    el('vw2').style.opacity = playing ? (Math.floor(t * 6) % 3 >= 1 ? 1 : 0.25) : 1;
+    el('vw3').style.opacity = playing ? (Math.floor(t * 6) % 3 >= 2 ? 1 : 0.25) : 1;
+    el('wc-stt').style.opacity = clamp((t - 24.8) / 0.3, 0, 1);
+    el('wc-stt-txt').textContent = typeSlice("顾言，别查了，是我自己想静静，过两天就回去。", t, 25.0, 31.2);
+  }
+
+  // AI Spectrogram
+  if (t >= 35.0 && t < 51.0) {
+    renderSpectrogram(t);
+    el('spec-f1').style.opacity = clamp((t - 38.5) / 0.45, 0, 1);
+    el('spec-f2').style.opacity = clamp((t - 42.2) / 0.45, 0, 1);
+    el('spec-alert').style.opacity = clamp((t - 46.1) / 0.4, 0, 1);
+  }
+
+  // iOS Phone Keypad 1-1-0
+  if (t >= 50.0 && t < 55.0) {
+    let num = '';
+    if (t >= 51.4) num += '1';
+    if (t >= 52.0) num += '1';
+    if (t >= 52.6) num += '0';
+    el('dial-num').textContent = num;
+    el('dk-1').className = 'dkey' + ((t >= 51.4 && t < 51.65) || (t >= 52.0 && t < 52.25) ? ' active' : '');
+    el('dk-0').className = 'dkey' + (t >= 52.6 && t < 52.85 ? ' active' : '');
+  }
+
+  // Live Location Map pulse + smooth map zoom-in on 42 meters (keeps iOS chrome uncropped!)
+  if (t >= 54.5 && t < 58.0) {
+    el('loc-pulse').setAttribute('r', (62 + 28 * Math.abs(Math.sin(t * 6))).toFixed(1));
+    const p = easeOut((t - 54.8) / 2.2);
+    const ms = lerp(1.0, 1.18, p);
+    document.querySelector('#app-map .map-stage svg').style.transform = `scale(${ms.toFixed(4)})`;
+    document.querySelector('#app-map .map-stage svg').style.transformOrigin = '510px 620px';
+  }
+  el('camera').style.transform = 'none';
+
+  el('vignette').style.opacity = t >= 46.0 ? clamp((t - 46.0) / 10.0, 0, 0.55).toFixed(2) : '0';
+
+  // Subtitles
+  let activeSub = "";
+  for (const [s, e, txt] of SUBS) {
+    if (t >= s && t <= e) { activeSub = txt; break; }
+  }
+  el('sub-text').textContent = activeSub;
+  el('subtitle').style.opacity = activeSub ? '1' : '0';
+
+  // Hard Cut to Black at 58.5s
+  if (t >= 58.5) {
+    el('blackout').style.opacity = '1';
+    el('el1').style.opacity = clamp((t - 58.8) / 0.6, 0, 1);
+    el('el2').style.opacity = clamp((t - 59.5) / 0.7, 0, 1);
+    el('el3').style.opacity = clamp((t - 60.5) / 0.7, 0, 1);
+  } else {
+    el('blackout').style.opacity = '0';
+  }
+}
+
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>
