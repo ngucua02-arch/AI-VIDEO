@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>未知设备 - EP04：41 天前</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #EDEDED; }
+  #camera { position: absolute; inset: 0; width: 1080px; height: 1920px; transform-origin: 540px 1050px; }
+
+  /* 1:1 Authentic iOS 18 Status Bar */
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 95;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  #ios-status.dark-mode { color: #FFF; }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; }
+  .dynamic-island {
+    width: 336px; height: 96px; border-radius: 52px; background: #000;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 26px;
+  }
+  .di-lens {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%);
+    border: 2px solid #16181d;
+  }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+
+  .app-screen {
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
+    display: flex; flex-direction: column; will-change: transform;
+  }
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #EDEDED;
+    border-bottom: 1.5px solid #E0E0E0; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 46px; font-weight: 600; color: #111; }
+
+  /* ============ SCREEN 1: OFFICER ZHANG WECHAT (0 - 15.0s) ============ */
+  #app-police { background: #EDEDED; z-index: 15; }
+  .wc-msgs { flex: 1; padding: 32px 34px; display: flex; flex-direction: column; gap: 28px; overflow: hidden; }
+  .wc-ts { align-self: center; font-size: 31px; color: #999; }
+  .wc-msg { display: flex; align-items: flex-start; gap: 24px; transition: opacity 0.3s; }
+  .wc-msg.me { flex-direction: row-reverse; }
+  .wc-av { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+  .pol-av {
+    width: 112px; height: 112px; border-radius: 14px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1E3A8A, #1D4ED8); color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800;
+  }
+  .wc-bub {
+    padding: 25px 32px; border-radius: 14px; font-size: 42px; line-height: 1.45; max-width: 735px;
+    background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5;
+  }
+  .wc-msg.me .wc-bub { background: #95EC69; color: #111; border: none; }
+  .wc-bar {
+    height: 158px; background: #F7F7F7; border-top: 1.5px solid #E2E2E2;
+    display: flex; align-items: center; padding: 0 28px; gap: 22px; flex-shrink: 0;
+  }
+  .wc-input-field { flex: 1; height: 104px; background: #FFFFFF; border-radius: 14px; }
+  .wc-pad { height: 74px; background: #F7F7F7; flex-shrink: 0; }
+
+  /* ============ SCREEN 2: 1:1 AUTHENTIC LIGHT AI ASSISTANT (15.0 - 33.0s) ============ */
+  #app-ai { background: #FAF9F6; z-index: 25; transform: translateX(1080px); }
+  .ai-nav {
+    height: 274px; padding-top: 152px; background: #FAF9F6;
+    border-bottom: 1.5px solid #ECEAE4; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 42px; padding-right: 42px; flex-shrink: 0;
+  }
+  .ai-nav-title { font-size: 46px; font-weight: 600; color: #1A1A1A; display: flex; align-items: center; gap: 16px; }
+  .ai-content { flex: 1; padding: 32px 44px; display: flex; flex-direction: column; gap: 26px; overflow: hidden; }
+  .ai-bot-wrap { display: flex; flex-direction: column; gap: 20px; }
+  .ai-bot-head { display: flex; align-items: center; gap: 16px; font-size: 35px; font-weight: 600; color: #27272A; }
+  .ai-spark { width: 56px; height: 56px; border-radius: 50%; background: #18181B; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .ai-prose { display: flex; flex-direction: column; gap: 22px; padding-left: 6px; }
+  .ai-lead { font-size: 35px; color: #3F3F46; line-height: 1.5; }
+  .ai-point {
+    display: flex; flex-direction: column; gap: 8px;
+    padding-bottom: 18px; border-bottom: 1.5px solid #ECEAE4;
+  }
+  .ai-point:last-of-type { border-bottom: none; padding-bottom: 6px; }
+  .ai-pt-title { font-size: 36px; font-weight: 700; color: #18181B; }
+  .ai-pt-body { font-size: 34px; color: #3F3F46; line-height: 1.5; }
+  .ai-pt-body strong { color: #111827; font-weight: 700; }
+  .em-red { color: #B91C1C; font-weight: 700; }
+  .ai-conclusion {
+    border-left: 5px solid #B91C1C; padding: 8px 0 8px 24px;
+    font-size: 35px; line-height: 1.52; color: #18181B; font-weight: 600;
+  }
+
+  /* ============ SCREEN 3: 1:1 AUTHENTIC iOS 18 PHOTOS FULL-BLEED VIEWER (33.0 - 45.5s) ============ */
+  #app-photo { background: #000000; z-index: 35; transform: translateX(1080px); }
+  .ph-nav {
+    height: 266px; padding-top: 152px; background: rgba(0,0,0,0.88);
+    display: flex; align-items: center; justify-content: space-between;
+    padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .ph-meta-head { text-align: center; }
+  .ph-loc { font-size: 35px; font-weight: 600; color: #FFFFFF; }
+  .ph-dt { font-size: 26px; color: #A1A1AA; margin-top: 4px; }
+  .ph-stage {
+    flex: 1; position: relative; background: #000000;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .ph-stage img { width: 100%; height: 100%; object-fit: cover; }
+  .ph-toolbar {
+    height: 176px; padding-bottom: 52px; background: rgba(0,0,0,0.92);
+    border-top: 1px solid rgba(255,255,255,0.10);
+    display: flex; align-items: center; justify-content: space-around; color: #3B82F6; flex-shrink: 0;
+  }
+
+  /* ============ SCREEN 4: 1:1 AUTHENTIC WINDOWS 11 DESKTOP FILMED BY iPHONE (45.5 - 57.5s) ============ */
+  #app-remote { background: #05070B; z-index: 45; transform: translateX(1080px); }
+  .cam-rec-bar {
+    height: 236px; padding-top: 152px; padding-left: 42px; padding-right: 42px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #000; color: #E2E8F0; font-size: 29px; flex-shrink: 0;
+  }
+  .cam-rec-pill {
+    display: inline-flex; align-items: center; gap: 10px; padding: 6px 20px; border-radius: 8px;
+    background: #DC2626; color: #FFFFFF; font-family: "SF Mono", Consolas, monospace; font-size: 29px; font-weight: 700;
+  }
+  .win-monitor-wrap {
+    flex: 1; background: #07090E; display: flex; align-items: flex-start; justify-content: center;
+    padding: 36px 20px 0; position: relative; overflow: hidden;
+  }
+  /* Realistic Laptop Bezel + Windows 11 Bloom Wallpaper + LCD Sheen */
+  .win-bezel {
+    width: 1040px; height: 1120px; border-radius: 18px; padding: 14px;
+    background: linear-gradient(180deg, #1E2026 0%, #121418 100%);
+    border: 2px solid #2A2D35; box-shadow: 0 28px 80px rgba(0,0,0,0.85);
+    display: flex; flex-direction: column; position: relative;
+  }
+  .win-screen {
+    flex: 1; border-radius: 6px; overflow: hidden; position: relative;
+    /* Authentic Windows 11 Light Bloom Wallpaper */
+    background:
+      radial-gradient(ellipse at 56% 52%, rgba(59, 130, 246, 0.72) 0%, rgba(37, 99, 235, 0.45) 36%, transparent 66%),
+      radial-gradient(ellipse at 34% 44%, rgba(96, 165, 250, 0.65) 0%, transparent 55%),
+      radial-gradient(ellipse at 72% 38%, rgba(147, 197, 253, 0.55) 0%, transparent 50%),
+      linear-gradient(155deg, #DBEAFE 0%, #BFDBFE 42%, #93C5FD 78%, #60A5FA 100%);
+    display: flex; flex-direction: column;
+  }
+  /* Subtle LCD optical sheen */
+  .win-screen::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50;
+    background: linear-gradient(125deg, rgba(255,255,255,0.10) 0%, transparent 38%, rgba(0,0,0,0.06) 100%);
+  }
+  .win-desktop-area {
+    flex: 1; position: relative; padding: 24px 20px; display: flex; gap: 18px;
+  }
+  /* Authentic Windows 11 Desktop Icons column */
+  .win-icons {
+    width: 112px; display: flex; flex-direction: column; gap: 26px; align-items: center; padding-top: 8px; flex-shrink: 0;
+  }
+  .win-ico-item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .win-ico-box {
+    width: 62px; height: 62px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18); font-size: 28px; font-weight: 800;
+  }
+  .win-ico-lbl { font-size: 21px; color: #0F172A; font-weight: 500; text-shadow: 0 1px 4px rgba(255,255,255,0.85); }
+
+  /* Authentic ToDesk Floating Top-Right Bar */
+  .todesk-float {
+    position: absolute; top: 14px; right: 20px; z-index: 30;
+    background: rgba(24, 24, 27, 0.90); color: #F8FAFC; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px; padding: 10px 18px; display: flex; align-items: center; gap: 12px;
+    font-size: 23px; font-family: "SF Mono", Consolas, monospace;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+  }
+  .td-dot { width: 12px; height: 12px; border-radius: 50%; background: #22C55E; }
+
+  /* Authentic Windows 11 Notepad Window (Tab bar + Menu bar + Editor + Status bar) */
+  .win-notepad {
+    flex: 1; margin-top: 62px; margin-right: 10px; margin-bottom: 24px;
+    background: #FFFFFF; border-radius: 12px; border: 1px solid rgba(0,0,0,0.16);
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.28);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 20;
+  }
+  .np-tabbar {
+    height: 62px; background: #EFF4F9; display: flex; align-items: flex-end;
+    justify-content: space-between; padding: 0 16px 0 14px;
+  }
+  .np-tab {
+    height: 50px; background: #FFFFFF; border-radius: 10px 10px 0 0;
+    padding: 0 22px; display: flex; align-items: center; gap: 18px;
+    font-size: 25px; color: #18181B; font-weight: 500;
+    box-shadow: 0 -1px 4px rgba(0,0,0,0.04);
+  }
+  .np-win-ctrls { display: flex; gap: 24px; align-items: center; height: 62px; color: #374151; font-size: 24px; }
+  .np-menubar {
+    height: 54px; background: #F9FAFB; border-bottom: 1px solid #E5E7EB;
+    padding: 0 22px; display: flex; align-items: center; gap: 32px;
+    font-size: 24px; color: #27272A;
+  }
+  .np-body {
+    flex: 1; padding: 44px 38px; display: flex; flex-direction: column; gap: 34px;
+    font-size: 46px; line-height: 1.5; color: #111827; font-weight: 400;
+  }
+  .np-cursor {
+    display: inline-block; width: 3px; height: 50px; background: #111827;
+    vertical-align: middle; margin-left: 4px;
+  }
+  .np-status {
+    height: 48px; background: #F3F4F6; border-top: 1px solid #E5E7EB;
+    padding: 0 22px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 21px; color: #52525B; font-family: "SF Mono", Consolas, monospace;
+  }
+
+  /* Authentic Windows 11 Taskbar */
+  .win-taskbar {
+    height: 76px; background: rgba(243, 246, 250, 0.94); border-top: 1px solid rgba(0,0,0,0.10);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 22px; flex-shrink: 0;
+  }
+  .tb-center { display: flex; align-items: center; gap: 18px; margin-left: 150px; }
+  .tb-win-btn {
+    width: 44px; height: 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 5px;
+  }
+  .tb-win-btn span { background: #0078D4; border-radius: 1.5px; }
+  .tb-search {
+    width: 190px; height: 44px; border-radius: 999px; background: #FFFFFF; border: 1px solid #D1D5DB;
+    padding: 0 18px; display: flex; align-items: center; font-size: 21px; color: #6B7280;
+  }
+  .tb-app {
+    width: 46px; height: 46px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; position: relative;
+  }
+  .tb-app.active { background: rgba(0,0,0,0.07); }
+  .tb-app.active::after {
+    content: ""; position: absolute; bottom: 2px; width: 18px; height: 4px; border-radius: 2px; background: #0078D4;
+  }
+  .tb-tray {
+    display: flex; align-items: center; gap: 16px; color: #18181B; font-size: 20px; text-align: right; line-height: 1.2;
+  }
+
+  #home-bar {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120;
+  }
+  #home-bar.light { background: #FFF; }
+  #subtitle {
+    position: absolute; left: 48px; right: 48px; bottom: 248px; z-index: 145;
+    text-align: center; pointer-events: none; opacity: 0;
+  }
+  .sub-pill {
+    display: inline-block; max-width: 960px; padding: 12px 26px; border-radius: 16px;
+    background: rgba(15, 23, 42, 0.86); color: #F8FAFC;
+    font-size: 33px; font-weight: 500; line-height: 1.42;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+  }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 130;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.28) 100%); opacity: 0;
+  }
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 76px; text-align: center; gap: 36px;
+  }
+  .end-line1 { font-size: 52px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 60px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.44; opacity: 0; }
+  .end-meta { margin-top: 44px; font-size: 34px; color: #94A3B8; letter-spacing: 3px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camera">
+    <!-- 1:1 Authentic iOS 18 Status Bar -->
+    <div id="ios-status">
+      <div class="ios-time" id="ios-time">23:25</div>
+      <div class="dynamic-island"><div class="di-lens"></div></div>
+      <div class="ios-right-icons">
+        <svg width="52" height="36" viewBox="0 0 26 18">
+          <rect x="1" y="11" width="4" height="6" rx="1.2" fill="currentColor"/>
+          <rect x="7" y="8" width="4" height="9" rx="1.2" fill="currentColor"/>
+          <rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="currentColor"/>
+          <rect x="19" y="1" width="4" height="16" rx="1.2" fill="currentColor"/>
+        </svg>
+        <svg width="46" height="36" viewBox="0 0 24 18">
+          <path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="currentColor"/>
+          <path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <svg width="74" height="38" viewBox="0 0 37 19">
+          <rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="2"/>
+          <rect x="3.5" y="4" width="19" height="11" rx="2.5" fill="currentColor"/>
+          <path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="currentColor" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: OFFICER ZHANG WECHAT (0 - 15.0s) -->
+    <div class="app-screen" id="app-police">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">城东派出所 · 张警官</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs" id="pol-msgs"></div>
+      <div class="wc-bar">
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div class="wc-input-field"></div>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/>
+          <path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="wc-pad"></div>
+    </div>
+
+    <!-- SCREEN 2: 1:1 AUTHENTIC LIGHT AI ASSISTANT · 41 DAYS AGO TIMELINE (15.0 - 33.0s) -->
+    <div class="app-screen" id="app-ai">
+      <div class="ai-nav">
+        <div class="ai-nav-title"><span>✦</span> AI 助手</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#1A1A1A"/><circle cx="14" cy="4" r="3" fill="#1A1A1A"/><circle cx="24" cy="4" r="3" fill="#1A1A1A"/></svg>
+      </div>
+      <div class="ai-content">
+        <div class="ai-bot-wrap" id="ai-bot">
+          <div class="ai-bot-head"><div class="ai-spark">✦</div><span>AI 助手 · 时间线交叉预警</span></div>
+          <div class="ai-prose">
+            <div class="ai-lead">顾言，进门前先看这个——我把「41 天前首次扫码授信」与你们的聊天相册对齐后，发现了决定性线索：</div>
+
+            <div class="ai-point" id="af1">
+              <div class="ai-pt-title">1. 41 天前（3月8日）21:14</div>
+              <div class="ai-pt-body">念念账号在 <strong>DESKTOP-7K2M9</strong> 上完成了「免扫码自动登录」授信。</div>
+            </div>
+
+            <div class="ai-point" id="af2">
+              <div class="ai-pt-title">2. 同一时刻她正和你吃晚餐</div>
+              <div class="ai-pt-body">当晚 20:00–22:30 你们在过三周年纪念日，她手机从未离身，也没去过 1402。</div>
+            </div>
+
+            <div class="ai-point" id="af3">
+              <div class="ai-pt-title">3. 唯一碰过她手机的人</div>
+              <div class="ai-pt-body">当天下午 16:40，有人帮她重装公司电脑并借她手机扫过一次码——正是公司 IT 顾问 <span class="em-red">林川（LIN_WORK）</span>。</div>
+            </div>
+
+            <div class="ai-conclusion" id="af4">
+              41 天前那次“帮忙装软件”，他就已经把免扫码后门种进了念念的微信。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 3: 1:1 AUTHENTIC iOS 18 PHOTOS FULL-BLEED VIEWER (33.0 - 45.5s) -->
+    <div class="app-screen" id="app-photo">
+      <div class="ph-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#3B82F6" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="ph-meta-head">
+          <div class="ph-loc">锦绣花园 3栋 1402</div>
+          <div class="ph-dt">今天 23:29</div>
+        </div>
+        <span style="font-size:32px;color:#3B82F6;">编辑</span>
+      </div>
+      <div class="ph-stage">
+        <img src="laptop_1402.jpg" id="ph-img" />
+      </div>
+      <div class="ph-toolbar">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: 1:1 AUTHENTIC WINDOWS 11 DESKTOP FILMED BY iPHONE (45.5 - 57.5s) -->
+    <div class="app-screen" id="app-remote">
+      <div class="cam-rec-bar">
+        <span>4K · 30</span>
+        <span class="cam-rec-pill" id="rec-timer">00:00:12</span>
+        <span>1.0×</span>
+      </div>
+      <div class="win-monitor-wrap">
+        <div class="win-bezel">
+          <div class="win-screen">
+            <div class="win-desktop-area">
+              <div class="win-icons">
+                <div class="win-ico-item">
+                  <div class="win-ico-box" style="background:linear-gradient(145deg,#38BDF8,#0284C7);color:#FFF;">
+                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                  </div>
+                  <div class="win-ico-lbl">此电脑</div>
+                </div>
+                <div class="win-ico-item">
+                  <div class="win-ico-box" style="background:linear-gradient(145deg,#22C55E,#07C160);color:#FFF;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 4C5.36 4 2 6.8 2 10.25c0 1.94 1.06 3.67 2.72 4.82L4 17.5l2.74-1.37c.86.24 1.79.37 2.76.37.34 0 .68-.02 1.01-.06a5.4 5.4 0 0 1-.26-1.69c0-3.04 2.8-5.5 6.25-5.5.25 0 .49.02.73.04C16.65 6.26 13.4 4 9.5 4zm-2.5 5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm5 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/><path d="M16.5 10.5c-2.9 0-5.25 2-5.25 4.46 0 2.46 2.35 4.46 5.25 4.46.72 0 1.4-.12 2.02-.34L20.5 20l-.52-1.76c1.1-.83 1.77-2 1.77-3.28 0-2.46-2.35-4.46-5.25-4.46zm-1.75 3.7a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6zm3.5 0a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6z"/></svg>
+                  </div>
+                  <div class="win-ico-lbl">微信</div>
+                </div>
+                <div class="win-ico-item">
+                  <div class="win-ico-box" style="background:linear-gradient(145deg,#3B82F6,#1D4ED8);color:#FFF;">
+                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="13" height="10" rx="2"/><rect x="9" y="10" width="13" height="10" rx="2" fill="#1D4ED8"/><path d="M13 15h5m-2-2 2 2-2 2"/></svg>
+                  </div>
+                  <div class="win-ico-lbl">远程协助</div>
+                </div>
+                <div class="win-ico-item">
+                  <div class="win-ico-box" style="background:linear-gradient(145deg,#F8FAFC,#CBD5E1);color:#475569;">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                  </div>
+                  <div class="win-ico-lbl">回收站</div>
+                </div>
+              </div>
+
+              <div class="todesk-float">
+                <span class="td-dot"></span>
+                <span>远程协助被控中 · LIN-MOBILE</span>
+              </div>
+
+              <div class="win-notepad">
+                <div class="np-tabbar">
+                  <div class="np-tab"><span>无标题.txt</span><span style="color:#9CA3AF;">×</span></div>
+                  <div class="np-win-ctrls"><span>—</span><span>□</span><span>✕</span></div>
+                </div>
+                <div class="np-menubar">
+                  <span>文件</span><span>编辑</span><span>查看</span>
+                </div>
+                <div class="np-body">
+                  <div id="np-line1"></div>
+                  <div id="np-line2"></div>
+                </div>
+                <div class="np-status">
+                  <span id="np-col">第 1 行，第 1 列</span>
+                  <span>100% &nbsp;|&nbsp; Windows (CRLF) &nbsp;|&nbsp; UTF-8</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="win-taskbar">
+              <div style="font-size:20px;color:#334155;">19°C 多云</div>
+              <div class="tb-center">
+                <div class="tb-win-btn"><span></span><span></span><span></span><span></span></div>
+                <div class="tb-search">搜索</div>
+                <div class="tb-app" style="background:#07C160;color:#FFF;">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 4C5.36 4 2 6.8 2 10.25c0 1.94 1.06 3.67 2.72 4.82L4 17.5l2.74-1.37c.86.24 1.79.37 2.76.37.34 0 .68-.02 1.01-.06a5.4 5.4 0 0 1-.26-1.69c0-3.04 2.8-5.5 6.25-5.5.25 0 .49.02.73.04C16.65 6.26 13.4 4 9.5 4z"/><path d="M16.5 10.5c-2.9 0-5.25 2-5.25 4.46 0 2.46 2.35 4.46 5.25 4.46.72 0 1.4-.12 2.02-.34L20.5 20l-.52-1.76c1.1-.83 1.77-2 1.77-3.28 0-2.46-2.35-4.46-5.25-4.46z"/></svg>
+                </div>
+                <div class="tb-app" style="background:#2563EB;color:#FFF;">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="4" width="13" height="10" rx="2"/><rect x="9" y="10" width="13" height="10" rx="2" fill="#2563EB"/></svg>
+                </div>
+                <div class="tb-app active" style="background:#E0F2FE;color:#0284C7;">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+                </div>
+              </div>
+              <div class="tb-tray">
+                <span>中</span>
+                <div><div>23:30</div><div style="font-size:18px;color:#52525B;">2026/4/18</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="home-bar"></div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">1402 是空的。</div>
+    <div class="end-line2" id="el2">可千里之外的幕后人，<br/>正通过猫眼，看着我们推开门。</div>
+    <div class="end-meta" id="el3">《未知设备》· 04 ｜ 终章：真正的主人</div>
+  </div>
+</div>
+
+<script>
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+const el = id => document.getElementById(id);
+
+const SUBS = [
+  [0.5, 5.2, '我把 -38 dBm 和 1402 异常耗电发给张警官，同时叫物业一起上楼。'],
+  [6.0, 11.4, '张警官立刻派了最近的巡逻车，叮嘱我们千万别独自进屋。'],
+  [16.0, 21.8, '在门外等警察时，AI 突然发来预警——41 天前授信那晚，念念一直和我在一起。'],
+  [22.4, 28.4, '唯一借过她手机扫码的，是当天帮她装电脑的公司 IT 顾问：林川。'],
+  [33.8, 39.6, '物业刷开 1402，屋里落满灰、空无一人，只有角落亮着一台旧笔记本。'],
+  [40.0, 44.8, '电源常插，一根网线顺着弱电井穿墙直通我家 1401。'],
+  [46.4, 51.4, '凑近屏幕的一瞬间我头皮发麻——远程桌面正在亮着，记事本自己打起了字。'],
+  [52.0, 57.1, '屏幕对面的人不仅知道我进来了，还一直通过门外猫眼盯着我。']
+];
+
+function buildPoliceChat(t) {
+  const meRow = (text, dim=false) => `
+    <div class="wc-msg me" style="opacity:${dim ? '0.86' : '1'};">
+      <img class="wc-av" src="avatar_boy.jpg" />
+      <div class="wc-bub">${text}</div>
+    </div>`;
+  const polRow = (text, dim=false) => `
+    <div class="wc-msg" style="opacity:${dim ? '0.86' : '1'};">
+      <div class="pol-av">警</div>
+      <div class="wc-bub">${text}</div>
+    </div>`;
+  let h = `<div class="wc-ts">23:25</div>`;
+  if (t >= 1.0) h += meRow('张警官！陌生电脑就在隔壁空置的 1402，物业已经到走廊了，准备开门核查！', t >= 9.5);
+  if (t >= 5.2) h += polRow('千万别单独进屋！我已调最近巡逻车 3 分钟到 3 栋楼下，注意安全。', t >= 9.5);
+  if (t >= 9.5) h += meRow('收到，警察到之前我们就在门外先核对弱电井。', false);
+  return h;
+}
+
+const LINE1 = '顾言，别回头。';
+const LINE2 = '1402 门外的智能猫眼，一直开着。';
+
+function renderAt(t) {
+  const onDark = t >= 33.0;
+  el('ios-status').className = onDark ? 'dark-mode' : '';
+  el('home-bar').className = onDark ? 'light' : '';
+
+  const tmEl = el('ios-time');
+  if (t < 15.0) tmEl.textContent = '23:25';
+  else if (t < 33.0) tmEl.textContent = '23:27';
+  else if (t < 45.5) tmEl.textContent = '23:29';
+  else tmEl.textContent = '23:30';
+
+  el('pol-msgs').innerHTML = buildPoliceChat(t);
+
+  const slideIn = (s) => t < s ? 1080 : (t < s + 0.5 ? lerp(1080, 0, easeInOut((t - s)/0.5)) : 0);
+  el('app-ai').style.transform = `translateX(${slideIn(14.8).toFixed(1)}px)`;
+  el('app-photo').style.transform = `translateX(${slideIn(32.8).toFixed(1)}px)`;
+  el('app-remote').style.transform = `translateX(${slideIn(45.3).toFixed(1)}px)`;
+
+  // Screen 2 AI timeline
+  el('ai-bot').style.opacity = clamp((t - 15.8)/0.5, 0, 1);
+  el('af1').style.opacity = clamp((t - 17.0)/0.5, 0, 1);
+  el('af2').style.opacity = clamp((t - 20.0)/0.5, 0, 1);
+  el('af3').style.opacity = clamp((t - 23.2)/0.5, 0, 1);
+  el('af4').style.opacity = clamp((t - 26.8)/0.6, 0, 1);
+
+  // Screen 4 live remote typing + real iPhone REC timer + Notepad col counter
+  const recSec = Math.max(0, Math.floor(t - 45.3));
+  el('rec-timer').textContent = `00:00:${String(recSec).padStart(2, '0')}`;
+  const blink = Math.floor(t * 2.5) % 2 === 0 ? '<span class="np-cursor"></span>' : '';
+  if (t >= 47.0) {
+    const n1 = Math.floor(clamp((t - 47.0) / 2.2, 0, 1) * LINE1.length);
+    const n2 = t >= 50.2 ? Math.floor(clamp((t - 50.2) / 3.8, 0, 1) * LINE2.length) : 0;
+    el('np-line1').innerHTML = LINE1.slice(0, n1) + (t < 50.2 ? blink : '');
+    el('np-line2').innerHTML = n2 > 0 ? (LINE2.slice(0, n2) + blink) : '';
+    el('np-col').textContent = n2 > 0 ? `第 2 行，第 ${n2 + 1} 列` : `第 1 行，第 ${n1 + 1} 列`;
+  } else {
+    el('np-line1').innerHTML = blink;
+    el('np-line2').innerHTML = '';
+    el('np-col').textContent = '第 1 行，第 1 列';
+  }
+
+  const camScale = t >= 50.0 && t < 58.0 ? lerp(1.0, 1.04, easeInOut((t - 50.0)/6.5)) : 1.0;
+  el('camera').style.transform = `scale(${camScale.toFixed(4)})`;
+  el('vignette').style.opacity = t >= 50.0 ? clamp((t - 50.0)/6.0, 0, 0.30).toFixed(2) : '0';
+
+  let activeSub = '';
+  for (const [s, e, txt] of SUBS) { if (t >= s && t <= e) { activeSub = txt; break; } }
+  el('sub-text').textContent = activeSub;
+  el('subtitle').style.opacity = activeSub ? '1' : '0';
+
+  if (t >= 58.0) {
+    el('blackout').style.opacity = '1';
+    el('el1').style.opacity = clamp((t - 58.4)/0.6, 0, 1);
+    el('el2').style.opacity = clamp((t - 59.4)/0.7, 0, 1);
+    el('el3').style.opacity = clamp((t - 60.8)/0.8, 0, 1);
+  } else {
+    el('blackout').style.opacity = '0';
+  }
+}
+
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>

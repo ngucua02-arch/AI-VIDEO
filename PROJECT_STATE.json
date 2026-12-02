@@ -1,0 +1,36 @@
+{
+  "project_id": "ai-video-s2-unknown-device",
+  "project_name": "第二季《未知设备》",
+  "governance": "PRODUCT FIRST V1.0",
+  "tier": "STANDARD",
+  "stage": "S5",
+  "quality_target": "Q3",
+  "autonomy_target": "L4",
+  "autonomy_verified": "L3",
+  "season1_baseline": {
+    "handoff_doc": "PROJECT_HANDOFF.md",
+    "reference_ep": "series_2300/ep05",
+    "visual_spec": "1:1 Light iOS 18 (1080x1920, 9:16)",
+    "audio_spec": "48kHz Stereo Python NumPy/SciPy (No AI TTS) + 0.7s hard silence cut",
+    "video_spec": "Lossless PNG pipe -> H.264 High Profile CRF 15"
+  },
+  "environment_verification": {
+    "verified_at": "2026-12-02",
+    "node_puppeteer": "VERIFIED",
+    "browser_headless": "VERIFIED (Microsoft Edge)",
+    "python_venv": "VERIFIED (.venv CPython 3.12, numpy 2.5.5, scipy 1.18.1, imageio-ffmpeg 0.8.2)",
+    "ep05_preview_smoke": "VERIFIED"
+  },
+  "season2_plan": {
+    "format": "5 episodes x 60-65s + WeChat Channels full cut (4-5 min)",
+    "ending_option": "A (Human mastermind + 1402 jumpbox + AI Assistant history hook)",
+    "episodes": [
+      { "id": "ep01", "title": "DESKTOP-7K2M9", "status": "VERIFIED_MASTER", "output": "series_s2/ep01/未知设备_第1集_DESKTOP-7K2M9_母版高清.mp4" },
+      { "id": "ep02", "title": "文件传输助手", "status": "VERIFIED_MASTER", "output": "series_s2/ep02/未知设备_第2集_文件传输助手_母版高清.mp4" },
+      { "id": "ep03", "title": "-38dBm", "status": "VERIFIED_MASTER", "output": "series_s2/ep03/未知设备_第3集_-38dBm_母版高清.mp4" },
+      { "id": "ep04", "title": "41天前", "status": "VERIFIED_MASTER", "output": "series_s2/ep04/未知设备_第4集_41天前_母版高清.mp4" },
+      { "id": "ep05", "title": "真正的主人", "status": "VERIFIED_MASTER", "output": "series_s2/ep05/未知设备_第5集大结局_真正的主人_母版高清.mp4" }
+    ]
+  },
+  "next_milestone": "Season 2 EP01-EP05 all VERIFIED_MASTER; ready for WeChat Channels publishing & optional 5-min full cut"
+}

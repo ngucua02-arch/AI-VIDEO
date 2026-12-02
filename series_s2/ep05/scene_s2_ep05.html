@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>未知设备 - EP05 大结局：真正的主人</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #EDEDED; }
+  #camera { position: absolute; inset: 0; width: 1080px; height: 1920px; transform-origin: 540px 1150px; }
+
+  /* 1:1 Authentic iOS 18 Status Bar */
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 95;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; color: #000; }
+  .dynamic-island {
+    width: 336px; height: 96px; border-radius: 52px; background: #000;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 26px;
+  }
+  .di-lens {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%);
+    border: 2px solid #16181d;
+  }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+
+  .app-screen {
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
+    display: flex; flex-direction: column; will-change: transform;
+  }
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #EDEDED;
+    border-bottom: 1.5px solid #E0E0E0; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 46px; font-weight: 600; color: #111; }
+
+  /* ============ SCREEN 1 & 2: AUTHENTIC WECHAT (0 - 34.0s) ============ */
+  #app-police { background: #EDEDED; z-index: 15; }
+  #app-wechat { background: #EDEDED; z-index: 25; transform: translateX(1080px); }
+  .wc-msgs { flex: 1; padding: 30px 34px; display: flex; flex-direction: column; gap: 26px; overflow: hidden; }
+  .wc-ts { align-self: center; font-size: 31px; color: #999; }
+  .wc-msg { display: flex; align-items: flex-start; gap: 24px; transition: opacity 0.3s; }
+  .wc-msg.me { flex-direction: row-reverse; }
+  .wc-av { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+  .pol-av {
+    width: 112px; height: 112px; border-radius: 14px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1E3A8A, #1D4ED8); color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800;
+  }
+  .wc-bub {
+    padding: 24px 32px; border-radius: 14px; font-size: 41px; line-height: 1.45; max-width: 735px;
+    background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5;
+  }
+  .wc-msg.me .wc-bub { background: #95EC69; color: #111; border: none; }
+  .wc-bar {
+    height: 158px; background: #F7F7F7; border-top: 1.5px solid #E2E2E2;
+    display: flex; align-items: center; padding: 0 28px; gap: 22px; flex-shrink: 0;
+  }
+  .wc-input-field { flex: 1; height: 104px; background: #FFFFFF; border-radius: 14px; }
+  .wc-pad { height: 74px; background: #F7F7F7; flex-shrink: 0; }
+
+  /* ============ SCREEN 3: AI ASSISTANT HISTORY LIST (34.0 - 46.5s) ============ */
+  #app-ai-hist { background: #FAF9F6; z-index: 35; transform: translateX(1080px); }
+  .ai-nav {
+    height: 274px; padding-top: 152px; background: #FAF9F6;
+    border-bottom: 1.5px solid #ECEAE4; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 42px; padding-right: 42px; flex-shrink: 0;
+  }
+  .ai-nav-title { font-size: 46px; font-weight: 600; color: #1A1A1A; display: flex; align-items: center; gap: 16px; }
+  .hist-body { flex: 1; padding: 28px 36px; display: flex; flex-direction: column; gap: 24px; }
+  .hist-sec { font-size: 29px; color: #71717A; font-weight: 600; padding-left: 14px; margin-bottom: -12px; }
+  .hist-group {
+    background: #FFFFFF; border: 1.5px solid #EBE9E2; border-radius: 24px; overflow: hidden;
+  }
+  .hist-row {
+    padding: 28px 32px; border-bottom: 1px solid #F2F0EA;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .hist-row:last-child { border-bottom: none; }
+  .hist-t { font-size: 36px; color: #18181B; font-weight: 500; }
+  .hist-sub { font-size: 27px; color: #8A8F99; margin-top: 6px; }
+  .hist-row.secret {
+    background: #FFF8F8; border-left: 6px solid #DC2626; padding-left: 26px;
+  }
+  .hist-tag {
+    font-size: 25px; color: #B91C1C; font-weight: 700; flex-shrink: 0;
+    background: #FEE2E2; padding: 6px 14px; border-radius: 8px;
+  }
+
+  /* ============ SCREEN 4: THE SECRET SHARED AI CONVERSATION (46.5 - 59.0s) ============ */
+  #app-ai-secret { background: #FAF9F6; z-index: 45; transform: translateX(1080px); }
+  .ai-content { flex: 1; padding: 30px 42px; display: flex; flex-direction: column; gap: 26px; overflow: hidden; }
+  .ai-meta-bar {
+    align-self: center; font-size: 28px; color: #71717A;
+    background: #EFECE6; padding: 10px 24px; border-radius: 999px; font-weight: 500;
+  }
+  .ai-meta-bar strong { color: #B91C1C; }
+  .ai-user-wrap { align-self: flex-end; max-width: 90%; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .ai-user-tag { font-size: 26px; color: #71717A; padding-right: 8px; }
+  .ai-user-bub {
+    background: #EFECE6; color: #1F2937; padding: 24px 32px;
+    border-radius: 28px 28px 8px 28px; font-size: 36px; line-height: 1.48;
+  }
+  .ai-bot-wrap { display: flex; flex-direction: column; gap: 18px; }
+  .ai-bot-head { display: flex; align-items: center; gap: 16px; font-size: 35px; font-weight: 600; color: #27272A; }
+  .ai-spark { width: 56px; height: 56px; border-radius: 50%; background: #18181B; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .ai-prose { display: flex; flex-direction: column; gap: 18px; padding-left: 6px; }
+  .ai-lead { font-size: 35px; color: #27272A; line-height: 1.5; }
+  .ai-step {
+    font-size: 34px; color: #3F3F46; line-height: 1.48;
+    padding: 14px 20px; background: #FFFFFF; border: 1.5px solid #ECEAE4; border-radius: 16px;
+  }
+  .ai-step strong { color: #111827; }
+  .ai-conclusion {
+    border-left: 5px solid #B91C1C; padding: 8px 0 8px 22px;
+    font-size: 35px; line-height: 1.5; color: #18181B; font-weight: 600;
+  }
+  .em-red { color: #B91C1C; font-weight: 700; }
+
+  #home-bar {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120;
+  }
+  #subtitle {
+    position: absolute; left: 48px; right: 48px; bottom: 248px; z-index: 145;
+    text-align: center; pointer-events: none; opacity: 0;
+  }
+  .sub-pill {
+    display: inline-block; max-width: 960px; padding: 12px 26px; border-radius: 16px;
+    background: rgba(15, 23, 42, 0.84); color: #F8FAFC;
+    font-size: 33px; font-weight: 500; line-height: 1.42;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 130;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.26) 100%); opacity: 0;
+  }
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 76px; text-align: center; gap: 36px;
+  }
+  .end-line1 { font-size: 50px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 60px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.44; opacity: 0; }
+  .end-season { margin-top: 38px; font-size: 38px; font-weight: 700; color: #F87171; letter-spacing: 5px; opacity: 0; }
+  .end-meta { font-size: 32px; color: #94A3B8; letter-spacing: 3px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camera">
+    <!-- 1:1 Authentic iOS 18 Status Bar -->
+    <div id="ios-status">
+      <div class="ios-time" id="ios-time">00:42</div>
+      <div class="dynamic-island"><div class="di-lens"></div></div>
+      <div class="ios-right-icons">
+        <svg width="52" height="36" viewBox="0 0 26 18">
+          <rect x="1" y="11" width="4" height="6" rx="1.2" fill="#000"/>
+          <rect x="7" y="8" width="4" height="9" rx="1.2" fill="#000"/>
+          <rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="#000"/>
+          <rect x="19" y="1" width="4" height="16" rx="1.2" fill="#000"/>
+        </svg>
+        <svg width="46" height="36" viewBox="0 0 24 18">
+          <path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="#000"/>
+          <path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <svg width="74" height="38" viewBox="0 0 37 19">
+          <rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="#000" stroke-opacity="0.38" stroke-width="2"/>
+          <rect x="3.5" y="4" width="22" height="11" rx="2.5" fill="#000"/>
+          <path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="#000" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: OFFICER ZHANG ARREST CONFIRMATION (0 - 19.5s) -->
+    <div class="app-screen" id="app-police">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">城东派出所 · 张警官</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs" id="pol-msgs"></div>
+      <div class="wc-bar">
+        <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div class="wc-input-field"></div>
+        <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/><path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="wc-pad"></div>
+    </div>
+
+    <!-- SCREEN 2: PEACEFUL GOODNIGHT WITH NIAN NIAN (19.5 - 34.0s) -->
+    <div class="app-screen" id="app-wechat">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">念念</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs" id="wc-msgs"></div>
+      <div class="wc-bar">
+        <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div class="wc-input-field"></div>
+        <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/><path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="wc-pad"></div>
+    </div>
+
+    <!-- SCREEN 3: AI ASSISTANT HISTORY LIST · UNEXPECTED SHARED THREAD (34.0 - 46.5s) -->
+    <div class="app-screen" id="app-ai-hist">
+      <div class="ai-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#1A1A1A" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="ai-nav-title"><span>✦</span> 历史对话管理</div>
+        <span style="font-size:34px;color:#71717A;">清空</span>
+      </div>
+      <div class="hist-body">
+        <div class="hist-sec">最近 2 天</div>
+        <div class="hist-group" id="hg-recent">
+          <div class="hist-row">
+            <div><div class="hist-t">时间线交叉预警 · 41 天前</div><div class="hist-sub">昨天 23:27</div></div>
+          </div>
+          <div class="hist-row">
+            <div><div class="hist-t">-38 dBm 信号距离反推</div><div class="hist-sub">昨天 23:21</div></div>
+          </div>
+          <div class="hist-row">
+            <div><div class="hist-t">残存客厅图片 EXIF 审计</div><div class="hist-sub">昨天 23:11</div></div>
+          </div>
+          <div class="hist-row">
+            <div><div class="hist-t">DESKTOP-7K2M9 登录日志异常</div><div class="hist-sub">昨天 23:03</div></div>
+          </div>
+        </div>
+
+        <div class="hist-sec">7 天前</div>
+        <div class="hist-group" id="hg-week">
+          <div class="hist-row">
+            <div><div class="hist-t">帮我总结一下这周的聊天记录</div><div class="hist-sub">4月11日 14:20</div></div>
+          </div>
+        </div>
+
+        <div class="hist-sec" id="hs-secret" style="color:#B91C1C;">10 天前 · 云端同步记录</div>
+        <div class="hist-group" id="hg-secret">
+          <div class="hist-row secret">
+            <div>
+              <div class="hist-t" style="font-weight:700;color:#111827;">如何引导顾言在 7 天内发现 23:00 定时脚本</div>
+              <div class="hist-sub" style="color:#B91C1C;font-weight:600;">4月8日 21:03 · 早于整件事 3 天</div>
+            </div>
+            <span class="hist-tag">非本机</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: THE SECRET SHARED AI CONVERSATION (46.5 - 59.0s) -->
+    <div class="app-screen" id="app-ai-secret">
+      <div class="ai-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#1A1A1A" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="ai-nav-title" style="font-size:38px;">如何引导顾言在 7 天内...</div>
+        <svg width="50" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#1A1A1A"/><circle cx="14" cy="4" r="3" fill="#1A1A1A"/><circle cx="24" cy="4" r="3" fill="#1A1A1A"/></svg>
+      </div>
+      <div class="ai-content">
+        <div class="ai-meta-bar">同步来源：<strong>共享账号（非本机创建）</strong> · 4月8日 21:03</div>
+
+        <div class="ai-user-wrap" id="sec-u">
+          <div class="ai-user-tag">未知设备 · 4月8日 21:03</div>
+          <div class="ai-user-bub">
+            帮我设计一套 7 天内让顾言必然发现异常的线索链：先用带句号的 23:00 定时晚安引起他怀疑，等他把截图发给你分析后，再借他的手把周明和林川一起送进警局。
+          </div>
+        </div>
+
+        <div class="ai-bot-wrap" id="sec-b">
+          <div class="ai-bot-head"><div class="ai-spark">✦</div><span>AI 助手</span></div>
+          <div class="ai-prose">
+            <div class="ai-lead">已按要求预设引导路径。只要顾言向我提问，我将按以下节奏逐步给出关键线索：</div>
+            <div class="ai-step" id="st1"><strong>阶段一：</strong>标红 23:00:01~03 与句号异常，引导其追查周明。</div>
+            <div class="ai-step" id="st2"><strong>阶段二：</strong>抛出路由器终端与探针方案，精准锁定 1402 与林川。</div>
+            <div class="ai-conclusion" id="st3">
+              全程不会暴露你的身份——<span class="em-red">顾言会以为，这一切都是他自己查出来的。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="home-bar"></div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">周明抓了。林川也抓了。</div>
+    <div class="end-line2" id="el2">可从头到尾一步步引导我破案的，<br/>究竟是谁？</div>
+    <div class="end-season" id="el3">《未知设备》· 完</div>
+    <div class="end-meta" id="el4">细品前作开头：AI 第一次主动标红句号，真是巧合吗？</div>
+  </div>
+</div>
+
+<script>
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+const el = id => document.getElementById(id);
+
+const SUBS = [
+  [0.6, 6.2, '凌晨零点四十，张警官传来消息：顺着远程协助账号，林川在酒店落网了。'],
+  [6.8, 13.5, '原来 41 天前他借装电脑种下后门，又匿名教周明设脚本，想把周明推出来顶包。'],
+  [14.2, 19.0, '1402 的跳板电脑和门外猫眼都被警方扣押，这场噩梦终于结束了。'],
+  [20.4, 26.2, '第二天晚上 22:58，我跟念念报了平安，准备好好睡个觉。'],
+  [26.8, 33.4, '念念说多亏我那个 AI 助手每次都能发现盲点——我顺手点开 AI，准备清空记录。'],
+  [35.2, 40.4, '翻到历史会话列表最底部，我突然愣住了。'],
+  [40.8, 46.0, '10 天前——也就是整件事开始的前三天，多出一条我从未建过的对话。'],
+  [47.6, 53.0, '点开那条记录，我浑身瞬间冰凉——原来从第一天起，每一步都是预设好的。'],
+  [53.4, 58.8, '不是我破了案……是屏幕背后还有一个人，借我的手清掉了周明和林川。']
+];
+
+function buildPoliceChat(t) {
+  const polRow = (text, dim=false, lift=false) => `
+    <div class="wc-msg" style="opacity:${dim ? '0.86' : '1'};">
+      <div class="pol-av">警</div>
+      <div class="wc-bub" style="${lift ? 'box-shadow:0 6px 20px rgba(0,0,0,0.08);font-weight:500;color:#111;' : ''}">${text}</div>
+    </div>`;
+  let h = `<div class="wc-ts">00:42</div>`;
+  if (t >= 0.8) h += polRow('顾先生，好消息！顺着 1402 远程协助账号与匿名邮件溯源，刚才已在城西酒店将嫌疑人林川抓获。', t >= 13.5);
+  if (t >= 6.4) h += polRow('他交代了：41 天前借帮苏小姐装电脑种下免扫码后门，在 1402 放了旧电脑做跳板，又匿名教周明设 23:00 脚本，想让周明当替罪羊。', t >= 13.5);
+  if (t >= 13.5) h += polRow('1402 的跳板电脑和门外智能猫眼均已拔电扣押，你们彻底安全了，早点休息。', false, true);
+  return h;
+}
+
+function buildWeChat(t) {
+  const row = (who, text, dim=false) => `
+    <div class="wc-msg ${who}" style="opacity:${dim ? '0.86' : '1'};">
+      <img class="wc-av" src="${who === 'her' ? 'avatar_girl.jpg' : 'avatar_boy.jpg'}" />
+      <div class="wc-bub">${text}</div>
+    </div>`;
+  let h = `<div class="wc-ts">22:58</div>`;
+  if (t >= 20.2) h += row('me', '林川和周明都进去了，1402 的电脑也被警察收走了，今晚终于踏实了。', t >= 29.0);
+  if (t >= 24.4) h += row('her', '太好了~ 多亏有你，还有你那个超准的 AI 助手，每次都能帮你发现盲点！早点睡，晚安呀', t >= 29.0);
+  if (t >= 29.0) h += row('me', '晚安~ 我把这几天的 AI 对话记录清一下就睡。');
+  return h;
+}
+
+function renderAt(t) {
+  const tmEl = el('ios-time');
+  if (t < 19.5) tmEl.textContent = '00:42';
+  else if (t < 34.0) tmEl.textContent = '22:58';
+  else if (t < 46.5) tmEl.textContent = '22:59';
+  else tmEl.textContent = '23:00';
+
+  el('pol-msgs').innerHTML = buildPoliceChat(t);
+  if (t >= 19.2) el('wc-msgs').innerHTML = buildWeChat(t);
+
+  const slideIn = (s) => t < s ? 1080 : (t < s + 0.5 ? lerp(1080, 0, easeInOut((t - s)/0.5)) : 0);
+  el('app-wechat').style.transform = `translateX(${slideIn(19.3).toFixed(1)}px)`;
+  el('app-ai-hist').style.transform = `translateX(${slideIn(33.8).toFixed(1)}px)`;
+  el('app-ai-secret').style.transform = `translateX(${slideIn(46.3).toFixed(1)}px)`;
+
+  // Screen 3 AI history reveal
+  el('hs-secret').style.opacity = clamp((t - 38.5)/0.6, 0, 1);
+  el('hg-secret').style.opacity = clamp((t - 38.5)/0.6, 0, 1);
+  el('hg-recent').style.opacity = t >= 39.2 ? '0.84' : '1';
+  el('hg-week').style.opacity = t >= 39.2 ? '0.84' : '1';
+
+  // Screen 4 Secret shared AI thread reveal
+  el('sec-u').style.opacity = clamp((t - 47.2)/0.5, 0, 1);
+  el('sec-b').style.opacity = clamp((t - 50.2)/0.5, 0, 1);
+  el('st1').style.opacity = clamp((t - 51.0)/0.5, 0, 1);
+  el('st2').style.opacity = clamp((t - 53.0)/0.5, 0, 1);
+  el('st3').style.opacity = clamp((t - 55.0)/0.6, 0, 1);
+
+  const camScale = t >= 54.5 && t < 59.7 ? lerp(1.0, 1.04, easeInOut((t - 54.5)/4.5)) : 1.0;
+  el('camera').style.transform = `scale(${camScale.toFixed(4)})`;
+  el('vignette').style.opacity = t >= 53.0 ? clamp((t - 53.0)/5.5, 0, 0.28).toFixed(2) : '0';
+
+  let activeSub = '';
+  for (const [s, e, txt] of SUBS) { if (t >= s && t <= e) { activeSub = txt; break; } }
+  el('sub-text').textContent = activeSub;
+  el('subtitle').style.opacity = activeSub ? '1' : '0';
+
+  // Season 2 Finale Blackout at 59.7s (after 0.7s hard silence cut 59.0 - 59.7s)
+  if (t >= 59.7) {
+    el('blackout').style.opacity = '1';
+    el('el1').style.opacity = clamp((t - 60.0)/0.6, 0, 1);
+    el('el2').style.opacity = clamp((t - 61.0)/0.7, 0, 1);
+    el('el3').style.opacity = clamp((t - 62.2)/0.8, 0, 1);
+    el('el4').style.opacity = clamp((t - 63.2)/0.8, 0, 1);
+  } else {
+    el('blackout').style.opacity = '0';
+  }
+}
+
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>

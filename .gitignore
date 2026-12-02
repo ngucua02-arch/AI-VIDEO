@@ -1,7 +1,9 @@
 # Dependencies
 node_modules/
+.venv/
 __pycache__/
 *.pyc
+concat_*.txt
 
 # Large rendered media outputs (can be regenerated anytime from scripts)
 *.mp4

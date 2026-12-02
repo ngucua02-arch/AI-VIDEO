@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>未知设备 - EP02：文件传输助手（高仿真版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #F5F6F8; }
+  #camera { position: absolute; inset: 0; width: 1080px; height: 1920px; transform-origin: 540px 1120px; }
+
+  /* 1:1 Authentic iOS 18 Status Bar (Always pure black) */
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 95;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; color: #000; }
+  .dynamic-island {
+    width: 336px; height: 96px; border-radius: 52px; background: #000;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 26px;
+  }
+  .di-lens {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%);
+    border: 2px solid #16181d;
+  }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+
+  .app-screen {
+    position: absolute; inset: 0; width: 1080px; height: 1920px;
+    display: flex; flex-direction: column; will-change: transform;
+  }
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #EDEDED;
+    border-bottom: 1.5px solid #E0E0E0; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 46px; font-weight: 600; color: #111; }
+
+  /* ============ SCREEN 1: AUTHENTIC ROUTER LOG (0 - 14.5s) ============ */
+  #app-router { background: #F5F6F8; z-index: 15; }
+  .rt-nav {
+    height: 274px; padding-top: 152px; background: #FFFFFF;
+    border-bottom: 1.5px solid #EBECEF; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 36px; padding-right: 36px; flex-shrink: 0;
+  }
+  .rt-body { flex: 1; padding: 32px 34px; display: flex; flex-direction: column; gap: 26px; }
+  .rt-card {
+    background: #FFFFFF; border-radius: 26px; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+  }
+  .rt-card-head {
+    padding: 30px 34px; border-bottom: 1px solid #F0F1F4;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .rt-title { font-size: 40px; font-weight: 700; color: #111827; }
+  .rt-sub-tag { font-size: 28px; color: #16A34A; font-weight: 500; }
+  .rt-log-row {
+    padding: 28px 34px; border-bottom: 1px solid #F0F1F4;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 34px; color: #27272A;
+  }
+  .rt-log-row:last-child { border-bottom: none; }
+  .rt-log-ts { font-family: "SF Mono", Consolas, monospace; font-size: 29px; color: #8A8F99; margin-right: 16px; }
+  .rt-log-tag { font-size: 28px; color: #6B7280; flex-shrink: 0; }
+  .rt-log-tag.accent { color: #B91C1C; font-weight: 600; }
+  .rt-port-card {
+    background: #FFFFFF; border-radius: 26px; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+  }
+  .rt-port-head {
+    padding: 26px 34px; border-bottom: 1px solid #F0F1F4;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 34px; font-weight: 700; color: #111827;
+  }
+  .rt-port-row {
+    padding: 26px 34px; border-bottom: 1px solid #F0F1F4;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 32px; color: #374151;
+  }
+  .rt-port-row:last-child { border-bottom: none; }
+  .rt-port-row.hot { background: #FFF8F8; border-left: 6px solid #DC2626; padding-left: 28px; }
+  .port-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 14px; vertical-align: middle; }
+  .em-red { color: #B91C1C; font-weight: 700; }
+
+  /* ============ SCREEN 2: AUTHENTIC WECHAT FILE TRANSFER ASSISTANT (14.5 - 32.5s) ============ */
+  #app-ft { background: #EDEDED; z-index: 25; transform: translateX(1080px); }
+  .wc-msgs { flex: 1; padding: 28px 34px; display: flex; flex-direction: column; gap: 24px; overflow: hidden; }
+  .wc-ts { align-self: center; font-size: 31px; color: #999; }
+  .wc-sys {
+    align-self: center; font-size: 30px; color: #8C8C8C;
+    padding: 4px 16px;
+  }
+  .wc-msg { display: flex; align-items: flex-start; gap: 24px; transition: opacity 0.3s; }
+  .wc-msg.me { flex-direction: row-reverse; }
+  .wc-av { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+  .wc-bub {
+    padding: 25px 32px; border-radius: 14px; font-size: 42px; line-height: 1.45; max-width: 735px;
+    background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5;
+  }
+  .wc-msg.me .wc-bub { background: #95EC69; color: #111; border: none; }
+
+  /* Clean authentic WeChat image message (no glowing red border) */
+  .cam-card {
+    width: 660px; border-radius: 14px; overflow: hidden;
+    background: #0F172A; border: 1px solid rgba(0,0,0,0.12);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+  }
+  .cam-view {
+    position: relative; width: 100%; height: 420px;
+    background: radial-gradient(circle at 65% 32%, #334155 0%, #1E293B 42%, #090D16 100%);
+    overflow: hidden;
+  }
+  .cam-hud-top {
+    position: absolute; top: 18px; left: 22px; right: 22px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: "SF Mono", Consolas, monospace; font-size: 25px; color: rgba(226,232,240,0.85);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  }
+  .cam-caption {
+    position: absolute; left: 20px; bottom: 18px;
+    background: rgba(15, 23, 42, 0.72); border-radius: 10px;
+    padding: 10px 18px; color: #E2E8F0; font-size: 27px; font-weight: 500;
+  }
+  .ft-sub-pill {
+    margin-top: 14px; align-self: center; max-width: 92%;
+    background: rgba(24, 24, 27, 0.84); color: #F4F4F5;
+    border-radius: 16px; padding: 18px 28px; font-size: 33px; line-height: 1.48; text-align: center;
+  }
+  .wc-bar {
+    height: 158px; background: #F7F7F7; border-top: 1.5px solid #E2E2E2;
+    display: flex; align-items: center; padding: 0 28px; gap: 22px; flex-shrink: 0;
+  }
+  .wc-input-field { flex: 1; height: 104px; background: #FFFFFF; border-radius: 14px; }
+  .wc-pad { height: 74px; background: #F7F7F7; flex-shrink: 0; }
+
+  /* ============ SCREEN 3: 1:1 AUTHENTIC LIGHT AI ASSISTANT (32.5 - 45.0s) ============ */
+  #app-ai { background: #FAF9F6; z-index: 35; transform: translateX(1080px); }
+  .ai-nav {
+    height: 274px; padding-top: 152px; background: #FAF9F6;
+    border-bottom: 1.5px solid #ECEAE4; display: flex; align-items: center;
+    justify-content: space-between; padding-left: 42px; padding-right: 42px; flex-shrink: 0;
+  }
+  .ai-nav-title { font-size: 46px; font-weight: 600; color: #1A1A1A; display: flex; align-items: center; gap: 16px; }
+  .ai-content { flex: 1; padding: 34px 44px; display: flex; flex-direction: column; gap: 30px; overflow: hidden; }
+  .ai-user-wrap { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; max-width: 86%; }
+  .ai-img-chip {
+    display: flex; align-items: center; gap: 14px; padding: 12px 22px;
+    background: #FFFFFF; border: 1.5px solid #E5E3DC; border-radius: 18px; font-size: 30px; color: #52525B;
+  }
+  .ai-user-bub { background: #EFECE6; color: #1F2937; padding: 22px 30px; border-radius: 30px 30px 8px 30px; font-size: 38px; line-height: 1.46; }
+  .ai-bot-wrap { display: flex; flex-direction: column; gap: 22px; }
+  .ai-bot-head { display: flex; align-items: center; gap: 16px; font-size: 35px; font-weight: 600; color: #27272A; }
+  .ai-spark { width: 56px; height: 56px; border-radius: 50%; background: #18181B; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .ai-prose { display: flex; flex-direction: column; gap: 26px; padding-left: 6px; }
+  .ai-lead { font-size: 35px; color: #3F3F46; line-height: 1.5; }
+  .ai-point {
+    display: flex; flex-direction: column; gap: 10px;
+    padding-bottom: 22px; border-bottom: 1.5px solid #ECEAE4;
+  }
+  .ai-point:last-of-type { border-bottom: none; padding-bottom: 6px; }
+  .ai-pt-title { font-size: 36px; font-weight: 700; color: #18181B; }
+  .ai-pt-body { font-size: 35px; color: #3F3F46; line-height: 1.52; }
+  .ai-pt-body strong { color: #111827; font-weight: 700; }
+  .ai-conclusion {
+    border-left: 5px solid #B91C1C; padding: 8px 0 8px 24px;
+    font-size: 36px; line-height: 1.54; color: #18181B; font-weight: 600;
+  }
+
+  /* ============ SCREEN 4: 100% AUTHENTIC OFFICER ZHANG WECHAT (45.0 - 57.5s) ============ */
+  #app-police { background: #EDEDED; z-index: 45; transform: translateX(1080px); }
+  .pol-av {
+    width: 112px; height: 112px; border-radius: 14px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1E3A8A, #1D4ED8); color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800;
+  }
+  /* Subtle emphasis ONLY via opacity dimming of older messages + normal white bubble! */
+
+  #home-bar {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120;
+  }
+  #subtitle {
+    position: absolute; left: 48px; right: 48px; bottom: 248px; z-index: 145;
+    text-align: center; pointer-events: none; opacity: 0;
+  }
+  .sub-pill {
+    display: inline-block; max-width: 960px; padding: 12px 26px; border-radius: 16px;
+    background: rgba(15, 23, 42, 0.84); color: #F8FAFC;
+    font-size: 33px; font-weight: 500; line-height: 1.42;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  }
+  #vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 130;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,0.22) 100%); opacity: 0;
+  }
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0 76px; text-align: center; gap: 36px;
+  }
+  .end-line1 { font-size: 52px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 60px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.44; opacity: 0; }
+  .end-meta { margin-top: 44px; font-size: 34px; color: #94A3B8; letter-spacing: 3px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="camera">
+    <!-- 1:1 Authentic iOS 18 Status Bar -->
+    <div id="ios-status">
+      <div class="ios-time" id="ios-time">23:05</div>
+      <div class="dynamic-island"><div class="di-lens"></div></div>
+      <div class="ios-right-icons">
+        <svg width="52" height="36" viewBox="0 0 26 18">
+          <rect x="1" y="11" width="4" height="6" rx="1.2" fill="#000"/>
+          <rect x="7" y="8" width="4" height="9" rx="1.2" fill="#000"/>
+          <rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="#000"/>
+          <rect x="19" y="1" width="4" height="16" rx="1.2" fill="#000"/>
+        </svg>
+        <svg width="46" height="36" viewBox="0 0 24 18">
+          <path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="#000"/>
+          <path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <svg width="74" height="38" viewBox="0 0 37 19">
+          <rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="#000" stroke-opacity="0.38" stroke-width="2"/>
+          <rect x="3.5" y="4" width="21" height="11" rx="2.5" fill="#000"/>
+          <path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="#000" fill-opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: AUTHENTIC ROUTER CONNECTION LOG (0 - 14.5s) -->
+    <div class="app-screen" id="app-router">
+      <div class="rt-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111827" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">连接日志</div>
+        <span style="width:36px;"></span>
+      </div>
+      <div class="rt-body">
+        <div class="rt-card">
+          <div class="rt-card-head">
+            <div class="rt-title">锦绣花园-1401-5G</div>
+            <span class="rt-sub-tag">密码已修改</span>
+          </div>
+          <div class="rt-log-row" id="rl1">
+            <div><span class="rt-log-ts">23:05:12</span>重启光猫并更新 Wi-Fi 密码</div>
+            <span class="rt-log-tag">已完成</span>
+          </div>
+          <div class="rt-log-row" id="rl2">
+            <div><span class="rt-log-ts">23:05:18</span>DESKTOP-7K2M9 断开连接</div>
+            <span class="rt-log-tag">离线</span>
+          </div>
+          <div class="rt-log-row" id="rl3">
+            <div><span class="rt-log-ts">23:07:04</span>DESKTOP-7K2M9 重新上线</div>
+            <span class="rt-log-tag accent">LAN 2 有线</span>
+          </div>
+        </div>
+
+        <div class="rt-port-card" id="rl4">
+          <div class="rt-port-head">
+            <span>物理网口状态（弱电箱）</span>
+            <span style="font-size:27px;color:#6B7280;font-weight:500;">有线直连 · 免无线密码</span>
+          </div>
+          <div class="rt-port-row">
+            <div><span class="port-dot" style="background:#16A34A;"></span>WAN 光猫入口</div>
+            <span style="color:#16A34A;font-family:'SF Mono',Consolas,monospace;">1000 Mbps</span>
+          </div>
+          <div class="rt-port-row">
+            <div><span class="port-dot" style="background:#D1D5DB;"></span>LAN 1（客厅电视）</div>
+            <span style="color:#9CA3AF;">未插线</span>
+          </div>
+          <div class="rt-port-row hot">
+            <div style="color:#111827;font-weight:600;"><span class="port-dot" style="background:#DC2626;"></span>LAN 2 · DESKTOP-7K2M9</div>
+            <span class="em-red" style="font-family:'SF Mono',Consolas,monospace;">192.168.31.108</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: AUTHENTIC WECHAT FILE TRANSFER ASSISTANT (14.5 - 32.5s) -->
+    <div class="app-screen" id="app-ft">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">文件传输助手</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs">
+        <div class="wc-ts">4月16日 23:00</div>
+        <div class="wc-sys" id="ft1">你撤回了一条消息</div>
+
+        <div class="wc-ts">4月17日 23:00</div>
+        <div class="wc-sys" id="ft2">你撤回了一条消息</div>
+
+        <div class="wc-ts">昨天 23:00</div>
+        <div class="wc-sys" id="ft3">你撤回了一条消息</div>
+
+        <div class="wc-ts">今天 23:00</div>
+        <div class="wc-msg me" id="ft4">
+          <img class="wc-av" src="avatar_girl.jpg" />
+          <div class="cam-card">
+            <div class="cam-view">
+              <img src="cam_livingroom_cctv.jpg" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
+              <div class="cam-hud-top">
+                <span>CAM-01 · 1080P</span>
+                <span>2026-04-18 23:00:07</span>
+              </div>
+              <div class="cam-caption">锦绣花园 1401 · 客厅监控视角</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ft5" style="display:none;"></div>
+      </div>
+      <div class="wc-bar">
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div class="wc-input-field"></div>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/>
+          <path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="wc-pad"></div>
+    </div>
+
+    <!-- SCREEN 3: 1:1 AUTHENTIC LIGHT AI ASSISTANT (32.5 - 45.0s) -->
+    <div class="app-screen" id="app-ai">
+      <div class="ai-nav">
+        <div class="ai-nav-title"><span>✦</span> AI 助手</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#1A1A1A"/><circle cx="14" cy="4" r="3" fill="#1A1A1A"/><circle cx="24" cy="4" r="3" fill="#1A1A1A"/></svg>
+      </div>
+      <div class="ai-content">
+        <div class="ai-user-wrap">
+          <div class="ai-img-chip">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <span>IMG_2300_CAM.jpg</span>
+          </div>
+          <div class="ai-user-bub">这居然是我家客厅！是谁在用念念的文件传输助手每晚传图？</div>
+        </div>
+
+        <div class="ai-bot-wrap" id="ai-bot">
+          <div class="ai-bot-head"><div class="ai-spark">✦</div><span>AI 助手</span></div>
+          <div class="ai-prose">
+            <div class="ai-lead">提取这张残存图片的元数据后，有三点值得注意：</div>
+
+            <div class="ai-point" id="af1">
+              <div class="ai-pt-title">1. 不是手机拍摄</div>
+              <div class="ai-pt-body">无任何 iPhone 镜头 EXIF，分辨率固定 1920×1080，疑似通过内网直接拉取了你家<strong>客厅猫眼或智能设备视频流</strong>。</div>
+            </div>
+
+            <div class="ai-point" id="af2">
+              <div class="ai-pt-title">2. 借文件传输助手做中转</div>
+              <div class="ai-pt-body">电脑端每晚 23:00 自动发图留档，3 秒后立刻撤回清痕，所以手机端平时根本察觉不到。</div>
+            </div>
+
+            <div class="ai-point" id="af3">
+              <div class="ai-pt-title">3. 时间线对不上</div>
+              <div class="ai-pt-body">周明 7 天前才抢走念念手机，但这套自动传图已经持续运行了 <span class="em-red">整整 41 天</span>。</div>
+            </div>
+
+            <div class="ai-conclusion" id="af4">
+              周明大概率不是主谋——早在 41 天前，就已经有人通过你家局域网，每晚 23:00 准时盯着你。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN 4: 100% AUTHENTIC OFFICER ZHANG WECHAT (45.0 - 57.5s) -->
+    <div class="app-screen" id="app-police">
+      <div class="ios-nav">
+        <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <div class="nav-title">城东派出所 · 张警官</div>
+        <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+      </div>
+      <div class="wc-msgs" id="pol-msgs"></div>
+      <div class="wc-bar">
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div class="wc-input-field"></div>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/>
+          <path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <svg width="78" height="78" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/>
+          <path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="wc-pad"></div>
+    </div>
+
+    <div id="home-bar"></div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">周明只是被推出来的棋子。</div>
+    <div class="end-line2" id="el2">那个教他写脚本的人，<br/>已经盯着我家 41 天了。</div>
+    <div class="end-meta" id="el3">《未知设备》· 02 ｜ 下一篇：-38dBm</div>
+  </div>
+</div>
+
+<script>
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+const el = id => document.getElementById(id);
+
+const SUBS = [
+  [0.5, 5.2, '我立刻重启光猫、改掉 Wi-Fi 密码，那台陌生电脑终于断开了。'],
+  [7.2, 13.8, '可两分钟后它又上线——它绕过无线密码，走的是弱电箱有线 LAN 口 2。'],
+  [15.2, 20.6, 'AI 提醒我查「文件传输助手」，过去 41 天每晚 23:00 都在发完秒撤回。'],
+  [21.4, 26.8, '直到刚才重启光猫断网，卡住了撤回，漏出唯一一张残存缓存。'],
+  [27.1, 32.0, '看清画面的一瞬间我后背发凉——这拍的，是我家客厅的实时监控。'],
+  [34.2, 39.0, 'AI 提取元数据：无手机镜头信息，有人在内网拉取我家设备视频流。'],
+  [39.4, 44.4, '周明 7 天前才抢走手机，但这套偷拍备份，已经跑了整整 41 天。'],
+  [45.8, 50.2, '我立刻联系张警官，核查周明背后是不是还有同伙。'],
+  [50.8, 57.1, '张警官回复让我彻底僵住：周明不会写脚本，是匿名发件人手把手教他的。']
+];
+
+function buildPoliceChat(t) {
+  const meRow = (text, dim=false) => `
+    <div class="wc-msg me" style="opacity:${dim ? '0.86' : '1'};">
+      <img class="wc-av" src="avatar_boy.jpg" />
+      <div class="wc-bub">${text}</div>
+    </div>`;
+  const polRow = (text, dim=false, lift=false) => `
+    <div class="wc-msg" style="opacity:${dim ? '0.86' : '1'};">
+      <div class="pol-av">警</div>
+      <div class="wc-bub" style="${lift ? 'box-shadow:0 6px 20px rgba(0,0,0,0.08);font-weight:500;color:#111;' : ''}">${text}</div>
+    </div>`;
+
+  const focusLast = t >= 54.0;
+  let h = `<div class="wc-ts">23:12</div>`;
+  if (t >= 45.6) h += meRow('张警官，紧急情况！周明是不是还有同伙？我查到有人从 41 天前就在用我家网络偷拍和登念念的微信！', t >= 50.6);
+  if (t >= 48.2) h += polRow('刚突审完周明，我也正想联系你。', t >= 50.6);
+  if (t >= 50.6) h += polRow('周明咬死自己根本不懂写定时脚本。他说案发前 3 天，有人用匿名邮箱发来一套教程，手把手教他设的 23:00 定时晚安。', focusLast, !focusLast);
+  if (t >= 54.0) h += polRow('而且那个匿名发件人，好像比周明更了解你。', false, true);
+  return h;
+}
+
+function renderAt(t) {
+  const tmEl = el('ios-time');
+  if (t < 7.0) tmEl.textContent = '23:05';
+  else if (t < 14.5) tmEl.textContent = '23:07';
+  else if (t < 32.5) tmEl.textContent = '23:09';
+  else if (t < 45.0) tmEl.textContent = '23:11';
+  else tmEl.textContent = '23:12';
+
+  el('rl1').style.opacity = clamp((t - 0.6)/0.5, 0, 1);
+  el('rl2').style.opacity = clamp((t - 3.0)/0.5, 0, 1);
+  el('rl3').style.opacity = clamp((t - 7.0)/0.5, 0, 1);
+  el('rl4').style.opacity = clamp((t - 9.4)/0.6, 0, 1);
+
+  const slideIn = (s) => t < s ? 1080 : (t < s + 0.5 ? lerp(1080, 0, easeInOut((t - s)/0.5)) : 0);
+  el('app-ft').style.transform = `translateX(${slideIn(14.3).toFixed(1)}px)`;
+  el('app-ai').style.transform = `translateX(${slideIn(32.3).toFixed(1)}px)`;
+  el('app-police').style.transform = `translateX(${slideIn(44.8).toFixed(1)}px)`;
+
+  el('ft1').style.opacity = clamp((t - 15.5)/0.5, 0, 1);
+  el('ft2').style.opacity = clamp((t - 17.0)/0.5, 0, 1);
+  el('ft3').style.opacity = clamp((t - 18.5)/0.5, 0, 1);
+  el('ft4').style.opacity = clamp((t - 21.0)/0.7, 0, 1);
+  el('ft5').style.opacity = clamp((t - 25.5)/0.6, 0, 1);
+
+  el('ai-bot').style.opacity = clamp((t - 34.0)/0.5, 0, 1);
+  el('af1').style.opacity = clamp((t - 35.0)/0.5, 0, 1);
+  el('af2').style.opacity = clamp((t - 37.2)/0.5, 0, 1);
+  el('af3').style.opacity = clamp((t - 39.2)/0.5, 0, 1);
+  el('af4').style.opacity = clamp((t - 41.0)/0.6, 0, 1);
+
+  if (t >= 44.6) {
+    el('pol-msgs').innerHTML = buildPoliceChat(t);
+  }
+
+  // Subtle cinematic push-in on final message (54.0s - 58.0s)
+  const camScale = t >= 54.0 && t < 58.0 ? lerp(1.0, 1.038, easeInOut((t - 54.0)/3.2)) : 1.0;
+  el('camera').style.transform = `scale(${camScale.toFixed(4)})`;
+  el('vignette').style.opacity = t >= 52.0 ? clamp((t - 52.0)/5.0, 0, 0.24).toFixed(2) : '0';
+
+  let activeSub = '';
+  for (const [s, e, txt] of SUBS) { if (t >= s && t <= e) { activeSub = txt; break; } }
+  el('sub-text').textContent = activeSub;
+  el('subtitle').style.opacity = activeSub ? '1' : '0';
+
+  if (t >= 58.0) {
+    el('blackout').style.opacity = '1';
+    el('el1').style.opacity = clamp((t - 58.4)/0.6, 0, 1);
+    el('el2').style.opacity = clamp((t - 59.4)/0.7, 0, 1);
+    el('el3').style.opacity = clamp((t - 60.8)/0.8, 0, 1);
+  } else {
+    el('blackout').style.opacity = '0';
+  }
+}
+
+window.renderAt = renderAt;
+renderAt(0);
+</script>
+</body>
+</html>
