@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>共享账号 - 03：法人代表</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #FFFFFF; }
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 95;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; color: #000; }
+  .dynamic-island { width: 336px; height: 96px; border-radius: 52px; background: #000; display: flex; align-items: center; justify-content: flex-end; padding-right: 26px; }
+  .di-lens { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%); border: 2px solid #16181d; }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+  .app-screen { position: absolute; inset: 0; width: 1080px; height: 1920px; display: flex; flex-direction: column; will-change: transform; }
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #FFFFFF; border-bottom: 1.5px solid #E5E5EA;
+    display: flex; align-items: center; justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 44px; font-weight: 600; color: #111; }
+
+  /* Top iOS WeChat Banner (solid white, authentic avatar) */
+  #ios-banner {
+    position: absolute; top: -280px; left: 32px; right: 32px; z-index: 165;
+    background: #FFFFFF; border: 1.5px solid rgba(0,0,0,0.08);
+    border-radius: 40px; padding: 26px 32px; box-shadow: 0 22px 58px rgba(0,0,0,0.22);
+    display: flex; align-items: center; gap: 24px;
+  }
+  .bn-av { width: 88px; height: 88px; border-radius: 20px; object-fit: cover; flex-shrink: 0; }
+  .bn-body { flex: 1; }
+  .bn-top { display: flex; justify-content: space-between; font-size: 34px; font-weight: 700; color: #111; }
+  .bn-msg { font-size: 35px; color: #374151; margin-top: 6px; }
+
+  /* SCREEN 1: 1:1 LIGHT EXCEL SPREADSHEET (0 - 22.0s) */
+  #app-excel { background: #F5F6F8; z-index: 15; }
+  .ex-tabs { display: flex; background: #FFFFFF; border-bottom: 1.5px solid #E5E7EB; padding: 0 28px; gap: 36px; }
+  .ex-tab { padding: 22px 10px; font-size: 32px; color: #6B7280; font-weight: 500; border-bottom: 4px solid transparent; }
+  .ex-tab.on { color: #059669; font-weight: 700; border-bottom-color: #059669; }
+  .ex-body { flex: 1; padding: 28px 32px; display: flex; flex-direction: column; gap: 22px; }
+  .ex-table { background: #FFFFFF; border-radius: 22px; border: 1.5px solid #E5E7EB; overflow: hidden; }
+  .ex-tr { display: grid; grid-template-columns: 180px 1fr 220px; padding: 24px 26px; border-bottom: 1px solid #F3F4F6; font-size: 31px; color: #1F2937; align-items: center; }
+  .ex-tr.head { background: #F9FAFB; font-weight: 700; color: #6B7280; font-size: 28px; }
+  .ex-amt { text-align: right; font-family: Consolas, monospace; font-weight: 700; color: #111; }
+  .reg-card { background: #FFFFFF; border-radius: 24px; border: 1.5px solid #E5E7EB; overflow: hidden; }
+  .reg-row { padding: 28px 32px; border-bottom: 1px solid #F3F4F6; display: flex; justify-content: space-between; align-items: center; font-size: 34px; color: #374151; }
+  .reg-row.anom { background: #FFF8F8; border-left: 6px solid #DC2626; padding-left: 26px; }
+  .reg-val { font-weight: 700; color: #111; }
+  .reg-row.anom .reg-val { color: #B91C1C; font-size: 40px; }
+
+  /* SCREEN 2: 1:1 LIGHT AI ASSISTANT DEDUCTION (22.0 - 44.0s) */
+  #app-ai { background: #FAF9F6; z-index: 25; transform: translateX(1080px); }
+  .ai-body { flex: 1; padding: 30px 42px; display: flex; flex-direction: column; gap: 24px; }
+  .ai-user-bub { align-self: flex-end; background: #EFECE6; color: #1F2937; padding: 22px 30px; border-radius: 26px 26px 8px 26px; font-size: 35px; line-height: 1.48; max-width: 86%; }
+  .ai-bot-head { display: flex; align-items: center; gap: 14px; font-size: 33px; font-weight: 600; color: #27272A; }
+  .ai-spark { width: 52px; height: 52px; border-radius: 50%; background: #18181B; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  .ai-step { padding: 20px 26px; background: #FFFFFF; border: 1.5px solid #ECEAE4; border-radius: 18px; font-size: 34px; line-height: 1.52; color: #27272A; opacity: 0; }
+  .ai-step strong { color: #111; }
+  .ai-concl { padding: 20px 26px; background: #FFF8F8; border-left: 6px solid #DC2626; border-radius: 0 16px 16px 0; font-size: 35px; line-height: 1.52; color: #18181B; font-weight: 600; opacity: 0; }
+
+  /* SCREEN 3: 1:1 AUTHENTIC WECHAT (44.0 - 57.3s) */
+  #app-wechat { background: #EDEDED; z-index: 35; transform: translateX(1080px); }
+  .wc-msgs { flex: 1; padding: 34px 34px; display: flex; flex-direction: column; gap: 28px; }
+  .wc-ts { align-self: center; font-size: 31px; color: #999; }
+  .wc-msg { display: flex; align-items: flex-start; gap: 24px; }
+  .wc-msg.dim { opacity: 0.85; }
+  .wc-av { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+  .wc-bub { padding: 26px 34px; border-radius: 14px; font-size: 42px; line-height: 1.46; max-width: 740px; background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5; }
+  .wc-bub.focus-shadow { box-shadow: 0 8px 26px rgba(0,0,0,0.08); }
+  .wc-bar { height: 158px; background: #F7F7F7; border-top: 1.5px solid #E2E2E2; display: flex; align-items: center; padding: 0 28px; gap: 22px; flex-shrink: 0; }
+  .wc-input-field { flex: 1; height: 104px; background: #FFFFFF; border-radius: 14px; }
+  .wc-pad { height: 74px; background: #F7F7F7; flex-shrink: 0; }
+
+  #home-bar { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120; }
+  #subtitle { position: absolute; left: 56px; right: 56px; bottom: 248px; z-index: 145; text-align: center; pointer-events: none; opacity: 0; }
+  .sub-pill { display: inline-block; padding: 15px 30px; border-radius: 20px; background: rgba(15, 23, 42, 0.84); color: #FFFFFF; font-size: 33px; font-weight: 500; line-height: 1.42; box-shadow: 0 8px 26px rgba(0,0,0,0.22); }
+  #vignette { position: absolute; inset: 0; pointer-events: none; z-index: 130; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.46) 100%); opacity: 0; }
+  #blackout { position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 80px; text-align: center; gap: 36px; }
+  .end-line1 { font-size: 52px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 60px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.4; opacity: 0; }
+  .end-meta { font-size: 32px; color: #94A3B8; letter-spacing: 3px; margin-top: 56px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="ios-status">
+    <div class="ios-time" id="ios-time">01:02</div>
+    <div class="dynamic-island"><div class="di-lens"></div></div>
+    <div class="ios-right-icons">
+      <svg width="52" height="36" viewBox="0 0 26 18"><rect x="1" y="11" width="4" height="6" rx="1.2" fill="#000"/><rect x="7" y="8" width="4" height="9" rx="1.2" fill="#000"/><rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="#000"/><rect x="19" y="1" width="4" height="16" rx="1.2" fill="#000"/></svg>
+      <svg width="46" height="36" viewBox="0 0 24 18"><path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="#000"/><path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <svg width="74" height="38" viewBox="0 0 37 19"><rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="#000" stroke-opacity="0.38" stroke-width="2"/><rect x="3.5" y="4" width="18" height="11" rx="2.5" fill="#000"/><path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="#000" fill-opacity="0.4"/></svg>
+    </div>
+  </div>
+
+  <!-- Top iOS WeChat Banner at 44.2s -->
+  <div id="ios-banner">
+    <img class="bn-av" src="avatar_girl.jpg" />
+    <div class="bn-body">
+      <div class="bn-top"><span>微信 · 念念</span><span style="color:#9CA3AF;font-weight:400;">现在</span></div>
+      <div class="bn-msg">顾言，别翻云端了，我在客厅等你。</div>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: EXCEL SPREADSHEET -->
+  <div class="app-screen" id="app-excel">
+    <div class="ios-nav">
+      <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#059669" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <div class="nav-title">往来账目_原件备份.xlsx</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="ex-tabs">
+      <div class="ex-tab on" id="tab-1">异常流水 (3笔)</div>
+      <div class="ex-tab" id="tab-2">工商注册核验</div>
+    </div>
+    <div class="ex-body" id="sheet-1">
+      <div class="ex-table">
+        <div class="ex-tr head"><span>日期</span><span>收款方（空壳户）</span><span style="text-align:right;">金额</span></div>
+        <div class="ex-tr"><span>3月21日</span><span>锦安星辰设计工作室</span><span class="ex-amt">¥ 850,000</span></div>
+        <div class="ex-tr"><span>4月02日</span><span>锦安星辰设计工作室</span><span class="ex-amt">¥ 1,050,000</span></div>
+        <div class="ex-tr"><span>4月15日</span><span>锦安星辰设计工作室</span><span class="ex-amt">¥ 900,000</span></div>
+      </div>
+      <div style="padding:20px 26px;background:#FFFFFF;border-radius:18px;border:1.5px solid #E5E7EB;font-size:32px;color:#52525B;">
+        合计异常转出：<strong style="color:#B91C1C;">¥ 2,800,000</strong>（经办人：周明）
+      </div>
+    </div>
+    <div class="ex-body" id="sheet-2" style="display:none;">
+      <div class="reg-card">
+        <div class="reg-row"><span>企业名称</span><span class="reg-val">锦安星辰设计工作室</span></div>
+        <div class="reg-row"><span>成立日期</span><span class="reg-val">2025-03-16</span></div>
+        <div class="reg-row anom" id="reg-boss"><span>法定代表人</span><span class="reg-val">顾言</span></div>
+        <div class="reg-row"><span>经办网银终端</span><span class="reg-val" style="font-family:Consolas,monospace;">DESKTOP-7K2M9</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: AI ASSISTANT DEDUCTION -->
+  <div class="app-screen" id="app-ai">
+    <div class="ios-nav" style="background:#FAF9F6;border-bottom-color:#ECEAE4;">
+      <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <div class="nav-title">AI 助手 · 深度推理</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="ai-body">
+      <div class="ai-user-bub">这份账本里的空壳工作室，法人代表为什么是我？</div>
+      <div class="ai-bot-head"><div class="ai-spark">✦</div><span>AI 助手</span></div>
+      <div class="ai-step" id="as1"><strong>1. 41 天前做局：</strong>林川上门修宽带当天，在 1402 安装跳板机并盗用你的实名信息注册空壳户，将你设为洗钱替罪羊。</div>
+      <div class="ai-step" id="as2"><strong>2. 为什么不能直接报警：</strong>没有 1402 操控现行铁证，警方一查资金流向，你会被当成第一主谋直接批捕。</div>
+      <div class="ai-concl" id="as3">苏念在 4 月 8 日发现黑账后，只能反向设局逼周明与林川露馅——她是在替你洗清罪名。</div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: 1:1 AUTHENTIC WECHAT -->
+  <div class="app-screen" id="app-wechat">
+    <div class="ios-nav" style="background:#EDEDED;border-bottom-color:#DFDFDF;">
+      <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <div class="nav-title">念念</div>
+      <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+    </div>
+    <div class="wc-msgs" id="wc-msgs"></div>
+    <div class="wc-bar">
+      <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div class="wc-input-field"></div>
+      <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/><path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="wc-pad"></div>
+  </div>
+
+  <div id="home-bar"></div>
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">她醒着。</div>
+    <div class="end-line2" id="el2">而且她知道，<br/>我已经看到了那个名字。</div>
+    <div class="end-meta" id="el3">《共享账号》· 03 ｜ 下一篇：第四条提问</div>
+  </div>
+</div>
+<script>
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function easeInOut(t){t=clamp(t,0,1);return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+function easeOut(t){t=clamp(t,0,1);return 1-Math.pow(1-t,3);}
+const el=id=>document.getElementById(id);
+
+const SUBS=[
+  [12.4, 21.0, "41 天前林川上门修宽带那天，他们盗用我的身份证，把我做成了洗钱替罪羊。"],
+  [33.5, 42.8, "原来她不是在骗我……她是在拿自己当诱饵，逼他们在警察眼皮底下露馅。"],
+  [48.8, 56.6, "凌晨一点十八分，她根本没睡。"]
+];
+
+function buildWc(t){
+  let h=`<div class="wc-ts">01:18</div>`;
+  const d1 = t>=48.2 ? ' dim' : '';
+  const d2 = t>=52.0 ? ' dim' : '';
+  h+=`<div class="wc-msg${d1}"><img class="wc-av" src="avatar_girl.jpg"/><div class="wc-bub">顾言，别翻云端了，我在客厅等你。</div></div>`;
+  if(t>=48.2) h+=`<div class="wc-msg${d2}"><img class="wc-av" src="avatar_girl.jpg"/><div class="wc-bub">我听见你起夜拿手机的声音了。</div></div>`;
+  if(t>=52.0) h+=`<div class="wc-msg"><img class="wc-av" src="avatar_girl.jpg"/><div class="wc-bub focus-shadow">出来吧，有些事，我本来就打算今晚全部告诉你。</div></div>`;
+  return h;
+}
+
+function renderAt(t){
+  el('ios-time').textContent = t<22 ? "01:02" : (t<44 ? "01:12" : "01:18");
+  // Sheet switch at 9.5s
+  const s2 = t>=9.5;
+  el('tab-1').className = 'ex-tab' + (s2?'':' on');
+  el('tab-2').className = 'ex-tab' + (s2?' on':'');
+  el('sheet-1').style.display = s2 ? 'none' : 'flex';
+  el('sheet-2').style.display = s2 ? 'flex' : 'none';
+
+  const slideIn=(s)=>t<s?1080:(t<s+0.5?lerp(1080,0,easeInOut((t-s)/0.5)):0);
+  el('app-ai').style.transform = `translateX(${slideIn(21.8).toFixed(1)}px)`;
+  el('app-wechat').style.transform = `translateX(${slideIn(45.5).toFixed(1)}px)`;
+
+  el('as1').style.opacity = clamp((t-24.2)/0.45, 0, 1);
+  el('as2').style.opacity = clamp((t-28.0)/0.45, 0, 1);
+  el('as3').style.opacity = clamp((t-32.0)/0.45, 0, 1);
+
+  let bnY=-280;
+  if(t>=44.1 && t<45.8) bnY = t<44.45 ? lerp(-280,165,easeOut((t-44.1)/0.35)) : 165;
+  el('ios-banner').style.top = bnY.toFixed(1)+'px';
+
+  if(t>=45.2) el('wc-msgs').innerHTML = buildWc(t);
+
+  el('vignette').style.opacity = t>=44.0 ? clamp((t-44.0)/10.0, 0, 0.45).toFixed(2) : '0';
+  let sub=""; for(const [s,e,tx] of SUBS){ if(t>=s && t<=e){ sub=tx; break; } }
+  el('sub-text').textContent=sub; el('subtitle').style.opacity=sub?'1':'0';
+
+  if(t>=58.0){
+    el('blackout').style.opacity='1';
+    el('el1').style.opacity=clamp((t-58.4)/0.6,0,1);
+    el('el2').style.opacity=clamp((t-59.2)/0.7,0,1);
+    el('el3').style.opacity=clamp((t-60.3)/0.7,0,1);
+  } else { el('blackout').style.opacity='0'; }
+}
+window.renderAt=renderAt; renderAt(0);
+</script>
+</body>
+</html>

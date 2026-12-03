@@ -1,36 +1,28 @@
 {
-  "project_id": "ai-video-s2-unknown-device",
-  "project_name": "第二季《未知设备》",
+  "project_id": "ai-video-trilogy-2300-goodnight",
+  "project_name": "《23:00 准时晚安》三部曲全季完结（S1 准时晚安 + S2 未知设备 + S3 共享账号）",
   "governance": "PRODUCT FIRST V1.0",
   "tier": "STANDARD",
-  "stage": "S5",
+  "stage": "COMPLETED",
   "quality_target": "Q3",
   "autonomy_target": "L4",
-  "autonomy_verified": "L3",
-  "season1_baseline": {
-    "handoff_doc": "PROJECT_HANDOFF.md",
-    "reference_ep": "series_2300/ep05",
-    "visual_spec": "1:1 Light iOS 18 (1080x1920, 9:16)",
-    "audio_spec": "48kHz Stereo Python NumPy/SciPy (No AI TTS) + 0.7s hard silence cut",
-    "video_spec": "Lossless PNG pipe -> H.264 High Profile CRF 15"
-  },
-  "environment_verification": {
-    "verified_at": "2026-12-02",
-    "node_puppeteer": "VERIFIED",
-    "browser_headless": "VERIFIED (Microsoft Edge)",
-    "python_venv": "VERIFIED (.venv CPython 3.12, numpy 2.5.5, scipy 1.18.1, imageio-ffmpeg 0.8.2)",
-    "ep05_preview_smoke": "VERIFIED"
-  },
-  "season2_plan": {
-    "format": "5 episodes x 60-65s + WeChat Channels full cut (4-5 min)",
-    "ending_option": "A (Human mastermind + 1402 jumpbox + AI Assistant history hook)",
-    "episodes": [
-      { "id": "ep01", "title": "DESKTOP-7K2M9", "status": "VERIFIED_MASTER", "output": "series_s2/ep01/未知设备_第1集_DESKTOP-7K2M9_母版高清.mp4" },
-      { "id": "ep02", "title": "文件传输助手", "status": "VERIFIED_MASTER", "output": "series_s2/ep02/未知设备_第2集_文件传输助手_母版高清.mp4" },
-      { "id": "ep03", "title": "-38dBm", "status": "VERIFIED_MASTER", "output": "series_s2/ep03/未知设备_第3集_-38dBm_母版高清.mp4" },
-      { "id": "ep04", "title": "41天前", "status": "VERIFIED_MASTER", "output": "series_s2/ep04/未知设备_第4集_41天前_母版高清.mp4" },
-      { "id": "ep05", "title": "真正的主人", "status": "VERIFIED_MASTER", "output": "series_s2/ep05/未知设备_第5集大结局_真正的主人_母版高清.mp4" }
-    ]
-  },
-  "next_milestone": "Season 2 EP01-EP05 all VERIFIED_MASTER; ready for WeChat Channels publishing & optional 5-min full cut"
+  "autonomy_verified": "L4",
+  "trilogy_seasons": {
+    "season1": { "title": "23:00 准时晚安", "status": "VERIFIED_MASTER", "full_cut": "series_2300/23点准时晚安_完整版_视频号专用.mp4" },
+    "season2": { "title": "未知设备", "status": "VERIFIED_MASTER", "dir": "series_s2" },
+    "season3": {
+      "title": "共享账号（终结篇）",
+      "status": "VERIFIED_MASTER",
+      "full_cut": "series_s3/共享账号_完整版_视频号专用.mp4",
+      "covers": ["series_s3/cover/共享账号_封面_3比4.png", "series_s3/cover/共享账号_封面_9比16.png"],
+      "copy_doc": "docs/season3_shipinhao_copy.md",
+      "episodes": [
+        { "id": "ep01", "title": "4月8日 21:03", "status": "VERIFIED_MASTER", "output": "series_s3/ep01/共享账号_01_4月8日21点03_母版高清.mp4" },
+        { "id": "ep02", "title": "消失的七天", "status": "VERIFIED_MASTER", "output": "series_s3/ep02/共享账号_02_消失的七天_母版高清.mp4" },
+        { "id": "ep03", "title": "法人代表", "status": "VERIFIED_MASTER", "output": "series_s3/ep03/共享账号_03_法人代表_母版高清.mp4" },
+        { "id": "ep04", "title": "第四条提问", "status": "VERIFIED_MASTER", "output": "series_s3/ep04/共享账号_04_第四条提问_母版高清.mp4" },
+        { "id": "ep05", "title": "这次是真的晚安", "status": "VERIFIED_MASTER", "output": "series_s3/ep05/共享账号_05_这次是真的晚安_母版高清.mp4" }
+      ]
+    }
+  }
 }

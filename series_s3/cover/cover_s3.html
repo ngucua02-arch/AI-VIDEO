@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>共享账号 - 高清封面</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px; height: var(--h, 1440px); overflow: hidden; background: #05080f;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #poster {
+    position: relative; width: 1080px; height: var(--h, 1440px); overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: var(--pad-y, 64px) 62px var(--pad-b, 62px);
+  }
+  .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; filter: brightness(0.76) contrast(1.12); }
+  .bg-grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(4,7,15,0.82) 0%, rgba(4,7,15,0.22) 38%, rgba(4,7,15,0.38) 68%, rgba(4,7,15,0.92) 100%);
+  }
+  .top-block { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 14px; padding: 12px 30px; border-radius: 999px;
+    background: rgba(220,38,38,0.22); border: 2px solid rgba(248,113,113,0.6);
+    color: #FECACA; font-size: 31px; font-weight: 700; letter-spacing: 5px; margin-bottom: 24px;
+  }
+  .eb-dot { width: 14px; height: 14px; border-radius: 50%; background: #EF4444; box-shadow: 0 0 14px #EF4444; }
+  .hero-sub { font-size: 56px; font-weight: 800; color: #E2E8F0; letter-spacing: 8px; }
+  .hero-title {
+    font-size: 158px; font-weight: 900; line-height: 1.08; letter-spacing: 12px; color: #FFFFFF;
+    margin-top: 6px; text-shadow: 0 14px 44px rgba(0,0,0,0.9), 0 0 40px rgba(239,68,68,0.3);
+  }
+  .hook-card {
+    position: relative; z-index: 10; margin: 0 auto; width: 920px;
+    background: rgba(250, 249, 246, 0.96); border-radius: 36px; padding: 34px 38px;
+    box-shadow: 0 30px 90px rgba(0,0,0,0.78); transform: rotate(-1deg);
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  .hc-head { display: flex; justify-content: space-between; font-size: 30px; color: #71717A; font-weight: 600; padding-bottom: 16px; border-bottom: 1.5px solid #E7E5E4; }
+  .hc-q { align-self: flex-end; background: #EFECE6; color: #1F2937; padding: 20px 28px; border-radius: 24px 24px 6px 24px; font-size: 35px; line-height: 1.42; max-width: 90%; }
+  .hc-a { padding: 20px 26px; background: #FFF8F8; border-left: 6px solid #DC2626; border-radius: 0 16px 16px 0; font-size: 36px; font-weight: 700; color: #18181B; line-height: 1.45; }
+  .hc-foot { display: flex; justify-content: space-between; font-size: 29px; color: #B91C1C; font-weight: 700; padding-top: 6px; }
+  .bottom-block { position: relative; z-index: 10; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .punch-bar {
+    display: inline-block; padding: 22px 40px; border-radius: 22px;
+    background: linear-gradient(90deg, rgba(153,27,27,0.95), rgba(185,28,28,0.95));
+    border: 2.5px solid #FCA5A5; color: #FFFFFF; font-size: 40px; font-weight: 800; letter-spacing: 1px; white-space: nowrap;
+  }
+  .sub-line { font-size: 30px; color: #CBD5E1; letter-spacing: 5px; }
+</style>
+</head>
+<body>
+<div id="poster">
+  <img class="bg-img" src="bg_s3.jpg" />
+  <div class="bg-grad"></div>
+  <div class="top-block">
+    <div class="eyebrow"><span class="eb-dot"></span><span>深夜悬疑故事 · 终极真相完整版</span></div>
+    <div class="hero-sub">23:00 准时晚安 · 终章</div>
+    <div class="hero-title">共享账号</div>
+  </div>
+  <div class="hook-card">
+    <div class="hc-head"><span>✦ AI 云端历史会话</span><span style="color:#B91C1C;">创建于 4月8日 21:03</span></div>
+    <div class="hc-q">帮我设计一个 7 天信号，怎么改才能让顾言一定发现异常？</div>
+    <div class="hc-a">全程不会暴露你的身份——顾言会以为，这一切都是他自己查出来的。</div>
+    <div class="hc-foot"><span>创建设备：SuNian-iPhone</span><span>● 企业主管理员在线</span></div>
+  </div>
+  <div class="bottom-block">
+    <div class="punch-bar">这七天查出的真相，全被提前写好了剧本。</div>
+    <div class="sub-line">真实手机视角 · 细思极恐 · 逻辑闭环全篇终</div>
+  </div>
+</div>
+</body>
+</html>

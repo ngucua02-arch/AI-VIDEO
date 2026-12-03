@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>共享账号 - 02：消失的七天</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 1080px; height: 1920px; overflow: hidden; background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #F5F5F7; }
+  #ios-status {
+    position: absolute; top: 0; left: 0; right: 0; height: 152px; z-index: 95;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 68px 0; color: #000;
+  }
+  .ios-time { font-size: 46px; font-weight: 600; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; width: 180px; color: #000; }
+  .dynamic-island {
+    width: 336px; height: 96px; border-radius: 52px; background: #000;
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 26px;
+  }
+  .di-lens { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 38% 38%, #1e3a5f 0%, #090d16 65%, #000 100%); border: 2px solid #16181d; }
+  .ios-right-icons { display: flex; align-items: center; gap: 18px; width: 210px; justify-content: flex-end; }
+  .app-screen { position: absolute; inset: 0; width: 1080px; height: 1920px; display: flex; flex-direction: column; will-change: transform; }
+  .ios-nav {
+    height: 274px; padding-top: 152px; background: #FFFFFF; border-bottom: 1.5px solid #E5E5EA;
+    display: flex; align-items: center; justify-content: space-between; padding-left: 34px; padding-right: 36px; flex-shrink: 0;
+  }
+  .nav-title { font-size: 46px; font-weight: 600; color: #111; }
+
+  /* SCREEN 1: iCLOUD RECYCLE BIN + SCREENSHOT PREVIEW (0 - 17.8s & 46.5 - 57.3s) */
+  #app-cloud { background: #F5F5F7; z-index: 15; }
+  .cl-body { flex: 1; padding: 30px 36px; display: flex; flex-direction: column; gap: 24px; }
+  .cl-sec { font-size: 29px; color: #6E6E73; padding-left: 14px; margin-bottom: -10px; }
+  .cl-card { background: #FFFFFF; border-radius: 24px; border: 1.5px solid #E5E5EA; overflow: hidden; }
+  .cl-row {
+    padding: 26px 30px; border-bottom: 1.5px solid #F2F2F7;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .cl-row:last-child { border-bottom: none; }
+  .cl-row.anom { background: #FFF8F8; border-left: 6px solid #DC2626; padding-left: 24px; }
+  .cl-left { display: flex; align-items: center; gap: 22px; }
+  .cl-ico { width: 72px; height: 72px; border-radius: 16px; background: #F2F2F7; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .cl-name { font-size: 35px; font-weight: 600; color: #111; }
+  .cl-sub { font-size: 26px; color: #8E8E93; margin-top: 6px; }
+  .cl-right { font-size: 27px; color: #B91C1C; font-weight: 600; text-align: right; }
+
+  /* Dim Backdrop behind iOS Modals */
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.38); z-index: 38;
+    opacity: 0; pointer-events: none;
+  }
+
+  /* Realistic Screenshot Modal inside Cloud (5.5 - 17.8s) */
+  .shot-modal {
+    position: absolute; left: 48px; right: 48px; top: 430px; z-index: 40;
+    background: #FFFFFF; border-radius: 28px; border: 1.5px solid #D1D5DB;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.32); overflow: hidden; opacity: 0;
+  }
+  .shot-head {
+    padding: 20px 28px; background: #F9FAFB; border-bottom: 1.5px solid #E5E7EB;
+    display: flex; justify-content: space-between; font-size: 27px; color: #6B7280;
+  }
+  .shot-body { padding: 34px 36px; display: flex; flex-direction: column; gap: 24px; }
+  .mail-badge { display: inline-block; font-size: 26px; color: #1D4ED8; background: #EFF6FF; padding: 6px 16px; border-radius: 8px; font-weight: 600; align-self: flex-start; }
+  .mail-code {
+    font-size: 62px; font-weight: 800; letter-spacing: 14px; color: #111;
+    background: #F3F4F6; padding: 24px; border-radius: 16px; text-align: center;
+    font-family: Consolas, monospace;
+  }
+
+  /* Unlock Modal for Excel File (49.0 - 57.3s) */
+  .pwd-modal {
+    position: absolute; left: 68px; right: 68px; top: 520px; z-index: 45;
+    background: #FFFFFF; border-radius: 30px; border: 1.5px solid #D1D5DB;
+    box-shadow: 0 28px 75px rgba(0,0,0,0.26); padding: 40px 38px;
+    display: flex; flex-direction: column; gap: 26px; opacity: 0;
+  }
+  .pwd-dots {
+    height: 92px; border-radius: 16px; background: #F3F4F6; border: 2px solid #D1D5DB;
+    display: flex; align-items: center; justify-content: center; font-size: 46px; letter-spacing: 18px; color: #111;
+  }
+  .pwd-bar-bg { height: 16px; border-radius: 99px; background: #E5E7EB; overflow: hidden; }
+  .pwd-bar-fill { height: 100%; width: 0%; background: #16A34A; }
+
+  /* SCREEN 2: 1:1 AUTHENTIC WECHAT WITH OFFICER ZHANG (17.8 - 46.5s) */
+  #app-wechat { background: #EDEDED; z-index: 25; transform: translateX(1080px); }
+  .wc-msgs { flex: 1; padding: 30px 34px; display: flex; flex-direction: column; gap: 26px; overflow: hidden; }
+  .wc-ts { align-self: center; font-size: 31px; color: #999; }
+  .wc-msg { display: flex; align-items: flex-start; gap: 24px; }
+  .wc-msg.me { flex-direction: row-reverse; }
+  .wc-msg.dim { opacity: 0.85; }
+  .wc-av { width: 112px; height: 112px; border-radius: 14px; object-fit: cover; flex-shrink: 0; }
+  .pol-av {
+    width: 112px; height: 112px; border-radius: 14px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1E3A8A, #1D4ED8); color: #FFF;
+    display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800;
+  }
+  .wc-bub {
+    padding: 24px 32px; border-radius: 14px; font-size: 40px; line-height: 1.46; max-width: 740px;
+    background: #FFFFFF; color: #191919; border: 1px solid #E5E5E5;
+  }
+  .wc-msg.me .wc-bub { background: #95EC69; color: #111; border: none; }
+  .wc-bub.focus-shadow { box-shadow: 0 8px 26px rgba(0,0,0,0.08); }
+  .wc-bar {
+    height: 158px; background: #F7F7F7; border-top: 1.5px solid #E2E2E2;
+    display: flex; align-items: center; padding: 0 28px; gap: 22px; flex-shrink: 0;
+  }
+  .wc-input-field { flex: 1; min-height: 104px; background: #FFFFFF; border-radius: 14px; padding: 18px 24px; font-size: 39px; color: #111; display: flex; align-items: center; }
+  .wc-pad { height: 74px; background: #F7F7F7; flex-shrink: 0; }
+
+  #home-bar { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); width: 390px; height: 15px; border-radius: 99px; background: #000; z-index: 120; }
+  #subtitle { position: absolute; left: 56px; right: 56px; bottom: 248px; z-index: 145; text-align: center; pointer-events: none; opacity: 0; }
+  .sub-pill { display: inline-block; padding: 15px 30px; border-radius: 20px; background: rgba(15, 23, 42, 0.84); color: #FFFFFF; font-size: 33px; font-weight: 500; line-height: 1.42; box-shadow: 0 8px 26px rgba(0,0,0,0.22); }
+  #vignette { position: absolute; inset: 0; pointer-events: none; z-index: 130; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.45) 100%); opacity: 0; }
+  #blackout { position: absolute; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 80px; text-align: center; gap: 36px; }
+  .end-line1 { font-size: 52px; font-weight: 600; color: #CBD5E1; letter-spacing: 3px; opacity: 0; }
+  .end-line2 { font-size: 60px; font-weight: 700; color: #FFFFFF; letter-spacing: 4px; line-height: 1.4; opacity: 0; }
+  .end-meta { font-size: 32px; color: #94A3B8; letter-spacing: 3px; margin-top: 56px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="ios-status">
+    <div class="ios-time" id="ios-time">00:46</div>
+    <div class="dynamic-island"><div class="di-lens"></div></div>
+    <div class="ios-right-icons">
+      <svg width="52" height="36" viewBox="0 0 26 18"><rect x="1" y="11" width="4" height="6" rx="1.2" fill="#000"/><rect x="7" y="8" width="4" height="9" rx="1.2" fill="#000"/><rect x="13" y="4.5" width="4" height="12.5" rx="1.2" fill="#000"/><rect x="19" y="1" width="4" height="16" rx="1.2" fill="#000"/></svg>
+      <svg width="46" height="36" viewBox="0 0 24 18"><path d="M12 15.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z" fill="#000"/><path d="M7.5 12.2a6.4 6.4 0 0 1 9 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><path d="M4 8.5a11.4 11.4 0 0 1 16 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><path d="M1 4.8a15.8 15.8 0 0 1 22 0" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <svg width="74" height="38" viewBox="0 0 37 19"><rect x="1" y="1.5" width="31" height="16" rx="4.5" fill="none" stroke="#000" stroke-opacity="0.38" stroke-width="2"/><rect x="3.5" y="4" width="19" height="11" rx="2.5" fill="#000"/><path d="M34 6.5v6a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z" fill="#000" fill-opacity="0.4"/></svg>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: CLOUD RECYCLE BIN -->
+  <div class="app-screen" id="app-cloud">
+    <div class="ios-nav">
+      <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#007AFF" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <div class="nav-title">云盘 · 最近删除</div>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="cl-body">
+      <div class="cl-sec">共享空间残留文件（即将自动清空）</div>
+      <div class="cl-card">
+        <div class="cl-row anom">
+          <div class="cl-left">
+            <div class="cl-ico" style="background:#EFF6FF;">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            </div>
+            <div>
+              <div class="cl-name">Screenshot_0408_2041.png</div>
+              <div class="cl-sub">上传设备：SuNian-iPhone · 4月8日 20:41</div>
+            </div>
+          </div>
+          <div class="cl-right">剩 11 小时</div>
+        </div>
+        <div class="cl-row" id="row-xlsx">
+          <div class="cl-left">
+            <div class="cl-ico" style="background:#ECFDF5;">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div>
+              <div class="cl-name">往来账目_原件备份.xlsx</div>
+              <div class="cl-sub">已加密 · 最后修改：4月24日 02:17</div>
+            </div>
+          </div>
+          <div class="cl-right">加密</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+
+    <!-- Screenshot Preview Modal -->
+    <div class="shot-modal" id="shot-modal">
+      <div class="shot-head"><span>SuNian-iPhone 截屏原图</span><span>4月8日 20:41</span></div>
+      <div class="shot-body">
+        <div class="mail-badge">一次性匿名邮箱 · 注册验证</div>
+        <div style="font-size:35px;color:#1F2937;line-height:1.5;">
+          您正在注册匿名发件箱 <strong>temp_0408@proton.me</strong>，请在 10 分钟内输入以下验证码：
+        </div>
+        <div class="mail-code">7 3 9 4 0 2</div>
+        <div style="font-size:26px;color:#9CA3AF;border-top:1px solid #F3F4F6;padding-top:18px;">
+          如非本人操作，请忽略此邮件。—— Proton Mail 安全中心
+        </div>
+      </div>
+    </div>
+
+    <!-- Excel Password Modal -->
+    <div class="pwd-modal" id="pwd-modal">
+      <div style="font-size:38px;font-weight:700;color:#111;">往来账目_原件备份.xlsx</div>
+      <div style="font-size:31px;color:#6B7280;" id="pwd-tip">此文档已受密码保护，请输入 6 位访问密码：</div>
+      <div class="pwd-dots" id="pwd-dots"></div>
+      <div class="pwd-bar-bg"><div class="pwd-bar-fill" id="pwd-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: 1:1 AUTHENTIC WECHAT WITH OFFICER ZHANG -->
+  <div class="app-screen" id="app-wechat">
+    <div class="ios-nav" style="background:#EDEDED;border-bottom-color:#DFDFDF;">
+      <svg width="36" height="58" viewBox="0 0 18 29"><path d="M15 3L3 14.5L15 26" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+      <div class="nav-title" id="wc-title">城东派出所 · 张警官</div>
+      <svg width="54" height="16" viewBox="0 0 28 8"><circle cx="4" cy="4" r="3" fill="#111"/><circle cx="14" cy="4" r="3" fill="#111"/><circle cx="24" cy="4" r="3" fill="#111"/></svg>
+    </div>
+    <div class="wc-msgs" id="wc-msgs"></div>
+    <div class="wc-bar">
+      <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M13 14.5a5 5 0 0 1 0 7M17 11.5a9.5 9.5 0 0 1 0 13M21 8.5a14 14 0 0 1 0 19" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div class="wc-input-field" id="wc-in"></div>
+      <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><circle cx="13" cy="15" r="1.8" fill="#191919"/><circle cx="23" cy="15" r="1.8" fill="#191919"/><path d="M12 22c1.8 2.8 4.2 4 6 4s4.2-1.2 6-4" fill="none" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <svg width="78" height="78" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M18 11v14M11 18h14" stroke="#191919" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="wc-pad"></div>
+  </div>
+
+  <div id="home-bar"></div>
+  <div id="vignette"></div>
+  <div id="subtitle"><span class="sub-pill" id="sub-text"></span></div>
+  <div id="blackout">
+    <div class="end-line1" id="el1">那消失的七天，她根本没在警局。</div>
+    <div class="end-line2" id="el2">她藏在回收站里的账本，<br/>到底写了谁的名字？</div>
+    <div class="end-meta" id="el3">《共享账号》· 02 ｜ 下一篇：法人代表</div>
+  </div>
+</div>
+<script>
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function easeInOut(t){t=clamp(t,0,1);return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
+function typeSlice(s,t,a,b){if(t<=a)return"";if(t>=b)return s;return s.slice(0,Math.floor(clamp((t-a)/(b-a),0,1)*s.length));}
+const el=id=>document.getElementById(id);
+
+const SUBS=[
+  [7.2, 16.8, "20:41 注册匿名邮箱，21:03 问 AI 写剧本——教周明设脚本的，真的是念念。"],
+  [29.0, 35.5, "如果她连这七天的去向都骗了我……她到底在隐瞒什么？"],
+  [41.5, 46.2, "4 月 19 日到 25 日，她根本没去过经侦支队。"],
+  [53.6, 57.0, "密码竟然是我们的纪念日——文件解锁了。"]
+];
+
+function buildWc(t){
+  let h=`<div class="wc-ts">00:48</div>`;
+  const dim = t >= 36.2 ? ' dim' : '';
+  if(t>=23.6) h+=`<div class="wc-msg me${dim}"><img class="wc-av" src="avatar_boy.jpg"/><div class="wc-bub">张警官，方便帮我核实一件事吗？苏念 4 月 19 号到 25 号这七天，确实一直在市局经侦支队配合调查吗？</div></div>`;
+  if(t>=28.2) h+=`<div class="wc-msg${dim}"><div class="pol-av">警</div><div class="wc-bub">顾先生，稍等，我帮您打内部电话问一下经侦支队值班室。</div></div>`;
+  if(t>=36.2) h+=`<div class="wc-msg"><div class="pol-av">警</div><div class="wc-bub focus-shadow">刚核实完：经侦系统显示，苏念女士是 <strong>4 月 26 日下午 13:40</strong> 才第一次去报案的。</div></div>`;
+  if(t>=40.2) h+=`<div class="wc-msg"><div class="pol-av">警</div><div class="wc-bub focus-shadow">4 月 19 日到 25 日整整七天，她根本没去过经侦支队。</div></div>`;
+  return h;
+}
+
+function renderAt(t){
+  el('ios-time').textContent = t<18 ? "00:46" : (t<46.5 ? "00:49" : "00:51");
+  // 0-17.8 Cloud | 17.8-46.5 WeChat | 46.5-57.3 Cloud (Excel Unlock)
+  let wcX = 1080;
+  if(t>=17.6 && t<18.1) wcX = lerp(1080, 0, easeInOut((t-17.6)/0.5));
+  else if(t>=18.1 && t<46.3) wcX = 0;
+  else if(t>=46.3 && t<46.8) wcX = lerp(0, 1080, easeInOut((t-46.3)/0.5));
+  el('app-wechat').style.transform = `translateX(${wcX.toFixed(1)}px)`;
+
+  // Cloud Screenshot Modal (5.2 - 17.8s)
+  const shotOp = (t>=5.2 && t<18.0) ? clamp((t-5.2)/0.4, 0, 1) : 0;
+  el('shot-modal').style.opacity = shotOp;
+
+  // WeChat typing & messages
+  if(t>=17.5 && t<47.0){
+    el('wc-in').textContent = (t>=19.2 && t<23.6) ? typeSlice("张警官，方便帮我核实一件事吗？苏念 4 月 19 号到 25 号确实一直在经侦支队吗？", t, 19.2, 23.4) : "";
+    const typing = (t>=25.0 && t<28.2) || (t>=32.5 && t<36.2);
+    el('wc-title').textContent = typing ? ('对方正在输入' + '.'.repeat(1+(Math.floor(t*3)%3))) : '城东派出所 · 张警官';
+    el('wc-msgs').innerHTML = buildWc(t);
+  }
+
+  // Excel Unlock Modal (48.8 - 57.3s)
+  el('row-xlsx').className = 'cl-row' + (t>=47.2 ? ' anom' : '');
+  const pwdOp = t>=48.8 ? clamp((t-48.8)/0.35, 0, 1) : 0;
+  el('pwd-modal').style.opacity = pwdOp;
+  el('modal-backdrop').style.opacity = Math.max(shotOp, pwdOp);
+  if(t>=48.8){
+    const n = clamp(Math.floor((t-50.8)/0.30), 0, 6);
+    el('pwd-dots').textContent = '●'.repeat(n);
+    const pct = t>=52.8 ? clamp((t-52.8)/0.8, 0, 1)*100 : 0;
+    el('pwd-fill').style.width = pct.toFixed(1) + '%';
+    if(pct>=99){ el('pwd-tip').textContent = '验证通过 · 正在打开加密账目表…'; el('pwd-tip').style.color = '#16A34A'; }
+    else { el('pwd-tip').textContent = '此文档已受密码保护，请输入 6 位访问密码：'; el('pwd-tip').style.color = '#6B7280'; }
+  }
+
+  el('vignette').style.opacity = t>=36.0 ? clamp((t-36.0)/14.0, 0, 0.44).toFixed(2) : '0';
+  let sub=""; for(const [s,e,tx] of SUBS){ if(t>=s && t<=e){ sub=tx; break; } }
+  el('sub-text').textContent=sub; el('subtitle').style.opacity=sub?'1':'0';
+
+  if(t>=58.0){
+    el('blackout').style.opacity='1';
+    el('el1').style.opacity=clamp((t-58.4)/0.6,0,1);
+    el('el2').style.opacity=clamp((t-59.2)/0.7,0,1);
+    el('el3').style.opacity=clamp((t-60.3)/0.7,0,1);
+  } else { el('blackout').style.opacity='0'; }
+}
+window.renderAt=renderAt; renderAt(0);
+</script>
+</body>
+</html>
